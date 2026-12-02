@@ -20,6 +20,8 @@ function showScreen(screenName) {
     heading.setAttribute("tabindex", "-1");
     heading.focus({ preventScroll: true });
   }
+
+  setDebugBotPreview(screenName === "coming-soon");
 }
 
 document.addEventListener("click", (event) => {
@@ -399,4 +401,194 @@ if (backgroundCanvas && backgroundContext) {
   if (!reducedMotion.matches) {
     requestAnimationFrame(drawScene);
   }
+}
+
+// Draw DebugBot from original Canvas shapes for the gameplay preview screen.
+const debugBotCanvas = document.querySelector("#debugbot-canvas");
+const debugBotContext = debugBotCanvas?.getContext("2d");
+let debugBotPixelRatio = 1;
+let debugBotAnimationPending = false;
+
+function drawRobotRoundedRect(x, y, width, height, radius, fill, stroke, lineWidth) {
+  debugBotContext.beginPath();
+  debugBotContext.moveTo(x + radius, y);
+  debugBotContext.lineTo(x + width - radius, y);
+  debugBotContext.quadraticCurveTo(x + width, y, x + width, y + radius);
+  debugBotContext.lineTo(x + width, y + height - radius);
+  debugBotContext.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  debugBotContext.lineTo(x + radius, y + height);
+  debugBotContext.quadraticCurveTo(x, y + height, x, y + height - radius);
+  debugBotContext.lineTo(x, y + radius);
+  debugBotContext.quadraticCurveTo(x, y, x + radius, y);
+  debugBotContext.closePath();
+  debugBotContext.fillStyle = fill;
+  debugBotContext.fill();
+
+  if (stroke) {
+    debugBotContext.strokeStyle = stroke;
+    debugBotContext.lineWidth = lineWidth || 2;
+    debugBotContext.stroke();
+  }
+}
+
+function drawRobotCircle(x, y, radius, fill, stroke) {
+  debugBotContext.beginPath();
+  debugBotContext.arc(x, y, radius, 0, Math.PI * 2);
+  debugBotContext.fillStyle = fill;
+  debugBotContext.fill();
+
+  if (stroke) {
+    debugBotContext.strokeStyle = stroke;
+    debugBotContext.lineWidth = 2;
+    debugBotContext.stroke();
+  }
+}
+
+function drawDebugBot(time) {
+  if (!debugBotContext) {
+    return;
+  }
+
+  debugBotContext.setTransform(debugBotPixelRatio, 0, 0, debugBotPixelRatio, 0, 0);
+  debugBotContext.clearRect(0, 0, 160, 140);
+
+  const idleBob = reducedMotion.matches ? 0 : Math.sin(time * 0.0018) * 2;
+  const eyeGlow = 0.7 + Math.sin(time * 0.003) * 0.22;
+
+  // A soft floor shadow helps the robot feel grounded while it gently floats.
+  debugBotContext.save();
+  debugBotContext.globalAlpha = 0.3 + Math.sin(time * 0.0018) * 0.05;
+  debugBotContext.fillStyle = "#48e0dc";
+  debugBotContext.shadowColor = "#48e0dc";
+  debugBotContext.shadowBlur = 12;
+  debugBotContext.beginPath();
+  debugBotContext.ellipse(80, 133, 31, 5, 0, 0, Math.PI * 2);
+  debugBotContext.fill();
+  debugBotContext.restore();
+
+  debugBotContext.save();
+  debugBotContext.translate(0, idleBob);
+
+  // Short articulated legs and feet create a compact side-view silhouette.
+  const armorGradient = debugBotContext.createLinearGradient(45, 40, 116, 128);
+  armorGradient.addColorStop(0, "#f5f8fc");
+  armorGradient.addColorStop(0.52, "#c8d6e5");
+  armorGradient.addColorStop(1, "#8296ad");
+
+  drawRobotRoundedRect(61, 113, 15, 17, 5, armorGradient, "#23364d", 2);
+  drawRobotRoundedRect(84, 113, 15, 17, 5, armorGradient, "#23364d", 2);
+  drawRobotRoundedRect(55, 126, 23, 8, 4, "#dce6f0", "#23364d", 2);
+  drawRobotRoundedRect(82, 126, 23, 8, 4, "#dce6f0", "#23364d", 2);
+  debugBotContext.fillStyle = "#48e0dc";
+  debugBotContext.fillRect(61, 130, 10, 2);
+  debugBotContext.fillRect(88, 130, 10, 2);
+
+  // Small segmented arms remain at rest; they do not move or respond to input.
+  drawRobotRoundedRect(40, 82, 14, 23, 6, armorGradient, "#23364d", 2);
+  drawRobotRoundedRect(106, 82, 14, 23, 6, armorGradient, "#23364d", 2);
+  drawRobotCircle(45, 103, 6, "#253a52", "#48e0dc");
+  drawRobotCircle(115, 103, 6, "#253a52", "#48e0dc");
+  drawRobotRoundedRect(37, 105, 10, 19, 4, "#9dafc2", "#23364d", 2);
+  drawRobotRoundedRect(113, 105, 10, 19, 4, "#9dafc2", "#23364d", 2);
+  drawRobotRoundedRect(34, 120, 14, 8, 3, "#e1eaf3", "#23364d", 2);
+  drawRobotRoundedRect(112, 120, 14, 8, 3, "#e1eaf3", "#23364d", 2);
+  debugBotContext.fillStyle = "#48e0dc";
+  debugBotContext.fillRect(37, 123, 7, 2);
+  debugBotContext.fillRect(116, 123, 7, 2);
+
+  // Rounded white armor and a dark face screen keep the character friendly.
+  drawRobotRoundedRect(56, 83, 48, 39, 11, armorGradient, "#23364d", 3);
+  drawRobotRoundedRect(70, 77, 20, 12, 4, "#354b64", "#23364d", 2);
+  drawRobotRoundedRect(65, 92, 30, 22, 6, "#17263b", "#48e0dc", 1.5);
+  drawRobotRoundedRect(71, 97, 18, 12, 3, "#243953", "#8296ad", 1);
+  debugBotContext.fillStyle = "#48e0dc";
+  debugBotContext.fillRect(74, 101, 12, 2);
+  drawRobotCircle(64, 87, 3, "#48e0dc");
+  drawRobotCircle(96, 87, 3, "#a879ff");
+
+  // The head has a cyan-lit face, a gentle glow, and a small antenna.
+  drawRobotCircle(48, 59, 5, "#a8bbce", "#23364d");
+  drawRobotCircle(112, 59, 5, "#a8bbce", "#23364d");
+  drawRobotRoundedRect(47, 36, 66, 49, 16, armorGradient, "#23364d", 3);
+  drawRobotRoundedRect(55, 46, 50, 30, 10, "#101c30", "#415c77", 2);
+
+  debugBotContext.save();
+  debugBotContext.globalAlpha = eyeGlow;
+  debugBotContext.shadowColor = "#48e0dc";
+  debugBotContext.shadowBlur = 10 + Math.sin(time * 0.003) * 3;
+  drawRobotCircle(69, 60, 5, "#72fff6");
+  drawRobotCircle(91, 60, 5, "#72fff6");
+  debugBotContext.restore();
+
+  debugBotContext.strokeStyle = "#48e0dc";
+  debugBotContext.globalAlpha = 0.76;
+  debugBotContext.lineWidth = 2;
+  debugBotContext.beginPath();
+  debugBotContext.moveTo(75, 69);
+  debugBotContext.lineTo(85, 69);
+  debugBotContext.stroke();
+  debugBotContext.globalAlpha = 1;
+
+  debugBotContext.strokeStyle = "#60768f";
+  debugBotContext.lineWidth = 2;
+  debugBotContext.beginPath();
+  debugBotContext.moveTo(80, 36);
+  debugBotContext.lineTo(80, 28);
+  debugBotContext.stroke();
+  debugBotContext.save();
+  debugBotContext.shadowColor = "#a879ff";
+  debugBotContext.shadowBlur = 9;
+  drawRobotCircle(80, 26, 4, "#a879ff");
+  debugBotContext.restore();
+
+  debugBotContext.restore();
+}
+
+function resizeDebugBotCanvas() {
+  if (!debugBotCanvas || !debugBotContext) {
+    return;
+  }
+
+  debugBotPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  debugBotCanvas.width = Math.round(160 * debugBotPixelRatio);
+  debugBotCanvas.height = Math.round(140 * debugBotPixelRatio);
+
+  if (debugBotCanvas.closest("[data-screen]")?.hidden) {
+    return;
+  }
+
+  drawDebugBot(0);
+}
+
+function animateDebugBot(time) {
+  debugBotAnimationPending = false;
+  drawDebugBot(time);
+
+  const previewScreen = debugBotCanvas?.closest("[data-screen]");
+  if (!reducedMotion.matches && previewScreen && !previewScreen.hidden) {
+    debugBotAnimationPending = true;
+    requestAnimationFrame(animateDebugBot);
+  }
+}
+
+function setDebugBotPreview(isVisible) {
+  if (!debugBotCanvas || !debugBotContext) {
+    return;
+  }
+
+  if (!isVisible) {
+    return;
+  }
+
+  if (reducedMotion.matches) {
+    drawDebugBot(0);
+  } else if (!debugBotAnimationPending) {
+    debugBotAnimationPending = true;
+    requestAnimationFrame(animateDebugBot);
+  }
+}
+
+if (debugBotCanvas && debugBotContext) {
+  resizeDebugBotCanvas();
+  window.addEventListener("resize", resizeDebugBotCanvas);
 }

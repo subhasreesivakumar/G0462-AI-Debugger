@@ -638,6 +638,44 @@ h2 {
   letter-spacing: 0.12em;
 }
 
+.debugbot-preview {
+  display: flex;
+  margin: 3px auto 8px;
+  align-items: center;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#debugbot-canvas {
+  display: block;
+  width: 160px;
+  height: 140px;
+  max-width: 100%;
+  filter: drop-shadow(0 0 12px rgba(72, 224, 220, 0.15));
+}
+
+.debugbot-preview figcaption {
+  color: #aebbd0;
+  font-size: 0.59rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.debugbot-light {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 9px rgba(72, 224, 220, 0.8);
+}
+
+.preview-divider {
+  padding: 0 4px;
+  color: var(--purple);
+}
+
 .error-light {
   width: 7px;
   height: 7px;

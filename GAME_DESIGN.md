@@ -36,17 +36,17 @@ current goal and how much progress remains.
 
 ## 4. Player character
 
-The player character is a small, friendly maintenance AI robot.
+The player character is **DebugBot**, a small, friendly maintenance AI robot.
 
 - **Silhouette:** Compact body with a rounded head, readable from the
   side-view game camera.
-- **Face:** A simple cyan-lit digital face, expressive enough to feel friendly
-  without looking organic.
-- **Technology details:** A small status light, a tool or scanner attachment,
-  and a few purple interface accents.
-- **Animation direction:** Subtle idle lights and clear visual feedback are
-  preferred over busy effects. Movement and animation are future work and are
-  not implemented in this phase.
+- **Appearance:** White armor panels over a dark navy frame, with cyan neon
+  trim, small mechanical arms and legs, and a friendly cyan digital face.
+- **Technology details:** A small antenna status light and simple chest
+  indicators add character without making the silhouette busy.
+- **Animation direction:** A gentle floating idle pose and softly pulsing eyes
+  make the character feel active. Walking and other gameplay animation are
+  future work.
 
 ## 5. Visual design
 
