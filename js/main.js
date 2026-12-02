@@ -1,6 +1,7 @@
 // Switch between the menu's pre-built screens without reloading the page.
 const screens = document.querySelectorAll("[data-screen]");
 const defaultGameLevel = "Level 1 — Beginner Debugging Laboratory";
+const debugQuestions = window.DEBUG_QUESTIONS;
 const gameState = {
   active: false,
   level: defaultGameLevel,
@@ -10,6 +11,9 @@ const gameState = {
   score: 0,
   terminalCompleted: false,
   terminalOpen: false,
+  currentQuestionIndex: 0,
+  completedQuestionIds: new Set(),
+  showingFinalSummary: false,
 };
 let gameFrameId = 0;
 let previousGameFrameTime = 0;
@@ -53,6 +57,12 @@ document.addEventListener("click", (event) => {
   const closeTerminalButton = target.closest("[data-terminal-close]");
   if (closeTerminalButton) {
     closeDebugTerminal();
+    return;
+  }
+
+  const nextQuestionButton = target.closest("[data-next-question]");
+  if (nextQuestionButton) {
+    advanceDebugQuestion();
     return;
   }
 
@@ -626,6 +636,22 @@ const gameplayContext = gameplayCanvas?.getContext("2d");
 const terminalPrompt = document.querySelector("#terminal-prompt");
 const terminalOverlay = document.querySelector("#debug-terminal-overlay");
 const scoreDisplays = document.querySelectorAll("#debug-score, #terminal-score");
+const questionNumberDisplay = document.querySelector("#question-number");
+const totalQuestionDisplay = document.querySelector("#total-question-count");
+const questionDifficultyDisplay = document.querySelector("#question-difficulty");
+const questionProgress = document.querySelector("#question-progress");
+const questionProgressFill = document.querySelector("#question-progress-fill");
+const questionPanel = document.querySelector("#debug-question-panel");
+const completionPanel = document.querySelector("#all-bugs-fixed");
+const questionTitle = document.querySelector("#debug-question-title");
+const questionCode = document.querySelector("#debug-code");
+const questionPrompt = document.querySelector("#debug-terminal-question");
+const answerContainer = document.querySelector("#terminal-answers");
+const terminalFeedback = document.querySelector("#terminal-feedback");
+const terminalExplanation = document.querySelector("#terminal-explanation");
+const nextQuestionButton = document.querySelector("#next-question");
+const finalScoreDisplay = document.querySelector("#final-score");
+const finalExplanation = document.querySelector("#final-explanation");
 const robotWidth = 160;
 const robotHeight = 140;
 const movementSpeed = 280;
@@ -668,7 +694,7 @@ function drawDebugTerminal(context, timestamp) {
   context.strokeRect(screenX + 1, screenY + 1, width - 22, 74);
   context.fillStyle = completed ? "#55e69a" : "#9bcfff";
   context.font = "bold 8px Consolas, monospace";
-  context.fillText(completed ? "BUG FIXED" : "DEBUG NODE", screenX + 7, screenY + 13);
+  context.fillText(completed ? "ALL BUGS FIXED" : "DEBUG NODE", screenX + 7, screenY + 13);
 
   context.fillStyle = "rgba(72, 224, 220, 0.75)";
   context.fillRect(screenX + 8, screenY + 22, 38, 2);
@@ -738,26 +764,57 @@ function updateScoreDisplays() {
   });
 }
 
-function updateCompletedTerminalUI() {
-  if (!gameState.terminalCompleted) {
+function renderDebugTerminal() {
+  const question = debugQuestions[gameState.currentQuestionIndex];
+  const questionIsSolved = gameState.completedQuestionIds.has(question.questionId);
+  const completedCount = gameState.completedQuestionIds.size;
+
+  questionNumberDisplay.textContent = String(gameState.currentQuestionIndex + 1);
+  totalQuestionDisplay.textContent = String(debugQuestions.length);
+  questionDifficultyDisplay.textContent = gameState.showingFinalSummary
+    ? "COMPLETE"
+    : question.difficulty.toUpperCase();
+  questionProgress.setAttribute("aria-valuemax", String(debugQuestions.length));
+  questionProgress.setAttribute("aria-valuenow", String(completedCount));
+  questionProgressFill.style.width = `${(completedCount / debugQuestions.length) * 100}%`;
+  questionPanel.hidden = gameState.showingFinalSummary;
+  completionPanel.hidden = !gameState.showingFinalSummary;
+
+  if (gameState.showingFinalSummary) {
+    finalScoreDisplay.textContent = String(gameState.score);
+    finalExplanation.textContent = debugQuestions[debugQuestions.length - 1].explanation;
     return;
   }
 
-  const feedback = document.querySelector("#terminal-feedback");
-  const explanation = document.querySelector("#terminal-explanation");
+  questionTitle.textContent = question.title;
+  questionCode.textContent = question.code;
+  questionPrompt.textContent = question.prompt;
+  answerContainer.replaceChildren();
 
-  if (feedback) {
-    feedback.textContent = "BUG FIXED!";
-    feedback.className = "terminal-feedback is-correct";
-  }
+  question.choices.forEach((choice) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.debugAnswer = choice.id;
+    button.textContent = choice.text;
+    button.disabled = questionIsSolved;
 
-  if (explanation) {
-    explanation.hidden = false;
-  }
+    if (questionIsSolved && choice.id === question.correctAnswer) {
+      button.classList.add("is-correct");
+    }
 
-  document.querySelectorAll("[data-debug-answer]").forEach((button) => {
-    button.disabled = true;
+    answerContainer.append(button);
   });
+
+  terminalFeedback.textContent = questionIsSolved
+    ? "BUG FIXED!"
+    : "Choose the code change that fixes the error. You can retry incorrect answers.";
+  terminalFeedback.className = questionIsSolved
+    ? "terminal-feedback is-correct"
+    : "terminal-feedback";
+  terminalExplanation.textContent = question.explanation;
+  terminalExplanation.hidden = !questionIsSolved;
+  nextQuestionButton.hidden = !questionIsSolved;
+  nextQuestionButton.textContent = "NEXT QUESTION";
 }
 
 function openDebugTerminal() {
@@ -772,14 +829,18 @@ function openDebugTerminal() {
 
   gameState.terminalOpen = true;
   gameState.keys.clear();
+  renderDebugTerminal();
   terminalOverlay.hidden = false;
   updateScoreDisplays();
-  updateCompletedTerminalUI();
   updateTerminalPrompt();
 
-  const firstAction = terminalOverlay.querySelector(
-    gameState.terminalCompleted ? "[data-terminal-close]" : "[data-debug-answer]",
-  );
+  const question = debugQuestions[gameState.currentQuestionIndex];
+  const questionIsSolved = gameState.completedQuestionIds.has(question.questionId);
+  const firstAction = gameState.showingFinalSummary
+    ? terminalOverlay.querySelector("[data-terminal-close]")
+    : questionIsSolved
+      ? nextQuestionButton
+      : answerContainer.querySelector("[data-debug-answer]");
   firstAction?.focus({ preventScroll: true });
 }
 
@@ -796,25 +857,47 @@ function closeDebugTerminal() {
 }
 
 function submitDebugAnswer(answer) {
-  if (!gameState.active || !gameState.terminalOpen || gameState.terminalCompleted) {
+  if (!gameState.active || !gameState.terminalOpen || gameState.showingFinalSummary) {
     return;
   }
 
-  const feedback = document.querySelector("#terminal-feedback");
-  if (!feedback) {
+  const question = debugQuestions[gameState.currentQuestionIndex];
+  if (gameState.completedQuestionIds.has(question.questionId)) {
     return;
   }
 
-  if (answer !== "correct") {
-    feedback.textContent = "INCORRECT! That change does not match the access rule. Try again.";
-    feedback.className = "terminal-feedback is-incorrect";
+  if (answer !== question.correctAnswer) {
+    terminalFeedback.textContent = "INCORRECT! That answer does not fix this error. Try again.";
+    terminalFeedback.className = "terminal-feedback is-incorrect";
     return;
   }
 
-  gameState.terminalCompleted = true;
+  gameState.completedQuestionIds.add(question.questionId);
   gameState.score += 100;
+  gameState.terminalCompleted = gameState.completedQuestionIds.size === debugQuestions.length;
+  gameState.showingFinalSummary = gameState.terminalCompleted;
   updateScoreDisplays();
-  updateCompletedTerminalUI();
+  renderDebugTerminal();
+
+  const nextAction = gameState.showingFinalSummary
+    ? terminalOverlay.querySelector("[data-terminal-close]")
+    : nextQuestionButton;
+  nextAction?.focus({ preventScroll: true });
+}
+
+function advanceDebugQuestion() {
+  const question = debugQuestions[gameState.currentQuestionIndex];
+
+  if (
+    !gameState.completedQuestionIds.has(question.questionId) ||
+    gameState.currentQuestionIndex >= debugQuestions.length - 1
+  ) {
+    return;
+  }
+
+  gameState.currentQuestionIndex += 1;
+  renderDebugTerminal();
+  answerContainer.querySelector("[data-debug-answer]")?.focus({ preventScroll: true });
 }
 
 function resizeGameplayCanvas() {
@@ -992,7 +1075,7 @@ window.addEventListener("keydown", (event) => {
   if (gameState.terminalOpen && event.key === "Tab" && terminalOverlay) {
     const focusableButtons = Array.from(
       terminalOverlay.querySelectorAll("button:not(:disabled)"),
-    );
+    ).filter((button) => !button.closest("[hidden]"));
     const firstButton = focusableButtons[0];
     const lastButton = focusableButtons[focusableButtons.length - 1];
 

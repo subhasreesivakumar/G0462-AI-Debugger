@@ -603,6 +603,57 @@ h1 {
 
 .terminal-intro {
   margin: 21px 0 12px;
+  color: #e5f0ff;
+  font-weight: 650;
+}
+
+.question-progress-header {
+  display: flex;
+  margin: 21px 0 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.question-count {
+  margin: 0;
+  color: #aab8ca;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.question-count strong {
+  color: var(--cyan);
+}
+
+.question-count span {
+  color: #61728a;
+}
+
+.question-difficulty {
+  padding: 5px 8px;
+  border: 1px solid rgba(168, 121, 255, 0.38);
+  color: #d3baff;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.question-progress {
+  height: 5px;
+  margin-bottom: 15px;
+  overflow: hidden;
+  background: rgba(99, 125, 159, 0.24);
+}
+
+.question-progress-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--purple));
+  box-shadow: 0 0 10px rgba(72, 224, 220, 0.65);
+  transition: width 180ms ease;
 }
 
 .code-window {
@@ -654,6 +705,14 @@ h1 {
   opacity: 0.62;
 }
 
+.terminal-answers button.is-correct,
+.terminal-answers button.is-correct:disabled {
+  border-color: rgba(85, 230, 154, 0.65);
+  background: rgba(27, 86, 65, 0.38);
+  color: #baf7d5;
+  opacity: 1;
+}
+
 .terminal-answers code,
 .terminal-explanation code {
   color: #8bdcff;
@@ -684,6 +743,53 @@ h1 {
   color: #c3d8ce;
   font-size: 0.78rem;
   line-height: 1.55;
+}
+
+.terminal-next-question {
+  display: block;
+  min-height: 40px;
+  margin: 13px 0 0 auto;
+  padding: 0 15px;
+  border: 1px solid rgba(72, 224, 220, 0.55);
+  background: rgba(17, 47, 61, 0.72);
+  color: #dffafa;
+  cursor: pointer;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.terminal-next-question:hover {
+  border-color: var(--cyan);
+  background: rgba(24, 82, 91, 0.85);
+}
+
+.terminal-completion {
+  margin: 28px 0 8px;
+  padding: 26px 20px;
+  border: 1px solid rgba(85, 230, 154, 0.35);
+  background: rgba(28, 83, 62, 0.16);
+  text-align: center;
+}
+
+.terminal-completion h3 {
+  margin: 0;
+  color: var(--green);
+  font-size: clamp(1.3rem, 4vw, 1.8rem);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 16px rgba(85, 230, 154, 0.25);
+}
+
+.terminal-completion p {
+  color: #c3d8ce;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.terminal-final-score strong {
+  margin-left: 7px;
+  color: var(--cyan);
+  font-size: 1.1rem;
 }
 
 .terminal-footer {
