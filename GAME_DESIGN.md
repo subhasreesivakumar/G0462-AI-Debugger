@@ -186,20 +186,34 @@ experience.
 
 ## 10. Future gameplay features
 
-These are ideas for later implementation phases, not features of the current
-project build:
+These remain future features beyond the current single-terminal prototype:
 
 - Expanded laboratory exploration, walking animation, and object collision.
-- Interactive systems and puzzle rules.
+- More interactive systems and varied puzzle rules.
 - Environmental switches and limited debugging resources.
 - Level progression and save data.
-- Score, timer, progress, and attempt tracking.
+- Timer, progress, and attempt tracking.
 - Pause, victory, and game over behavior.
 - Sound effects, music, and accessibility options.
 - More laboratories, puzzle variations, hints, and difficulty tuning.
+
+## 11. Phase 07 prototype
+
+The current game screen has one interactive debug terminal near the central
+laboratory door. DebugBot must approach it and press **E** to open the
+interface. The terminal presents a short JavaScript access-check example with
+one logical error and three answer choices. A correct answer marks the
+terminal repaired and awards 100 points once; an incorrect answer allows
+another attempt. The dialog can be closed with its close buttons or **Escape**,
+and DebugBot cannot move while it is open.
+
+This is a focused interaction prototype, not a complete level. It does not add
+solid-object collision, enemies, multiple puzzles, or level progression.
 
 ## Phase 02 scope
 
 Phase 02 defines the concept and design only. Later phases add the menu,
 laboratory backdrop, DebugBot preview, and a bounded movement test. Actual
-puzzles, enemies, and complete playable levels have not been implemented.
+puzzles, enemies, and complete playable levels were not implemented in Phase
+02; the current Phase 07 prototype adds only the single terminal described
+above.

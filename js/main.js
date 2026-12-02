@@ -7,6 +7,9 @@ const gameState = {
   x: 0,
   y: 0,
   keys: new Set(),
+  score: 0,
+  terminalCompleted: false,
+  terminalOpen: false,
 };
 let gameFrameId = 0;
 let previousGameFrameTime = 0;
@@ -44,6 +47,18 @@ document.addEventListener("click", (event) => {
   const target = event.target;
 
   if (!(target instanceof Element)) {
+    return;
+  }
+
+  const closeTerminalButton = target.closest("[data-terminal-close]");
+  if (closeTerminalButton) {
+    closeDebugTerminal();
+    return;
+  }
+
+  const answerButton = target.closest("[data-debug-answer]");
+  if (answerButton) {
+    submitDebugAnswer(answerButton.dataset.debugAnswer);
     return;
   }
 
@@ -608,10 +623,199 @@ if (debugBotCanvas && debugBotContext) {
 // Movement is enabled only on the active game screen.
 const gameplayCanvas = document.querySelector("#gameplay-canvas");
 const gameplayContext = gameplayCanvas?.getContext("2d");
+const terminalPrompt = document.querySelector("#terminal-prompt");
+const terminalOverlay = document.querySelector("#debug-terminal-overlay");
+const scoreDisplays = document.querySelectorAll("#debug-score, #terminal-score");
 const robotWidth = 160;
 const robotHeight = 140;
 const movementSpeed = 280;
 let gameplayPixelRatio = 1;
+
+// This console is placed beside the central lab door in the same scene coordinates as DebugBot.
+const debugTerminalPosition = {
+  x: 700,
+  y: 405,
+  width: 140,
+  height: 160,
+  centerX: 770,
+  centerY: 490,
+  interactionRadius: 110,
+};
+
+function drawDebugTerminal(context, timestamp) {
+  const { x, y, width, height } = debugTerminalPosition;
+  const completed = gameState.terminalCompleted;
+  const accent = completed ? "#55e69a" : "#48e0dc";
+  const pulse = 0.65 + Math.sin(timestamp / 380) * 0.2;
+  const screenX = x + 10;
+  const screenY = y + 12;
+
+  context.save();
+  context.shadowColor = completed ? "#55e69a" : "#a879ff";
+  context.shadowBlur = 12 + pulse * 8;
+  context.fillStyle = "#101b2c";
+  context.fillRect(x, y, width, height - 8);
+  context.strokeStyle = completed ? "#55e69a" : "#6574b5";
+  context.lineWidth = 2;
+  context.strokeRect(x + 1, y + 1, width - 2, height - 10);
+  context.shadowBlur = 0;
+
+  // The screen, controls, and stand make this interaction point visible in the lab.
+  context.fillStyle = "#07111e";
+  context.fillRect(screenX, screenY, width - 20, 76);
+  context.strokeStyle = accent;
+  context.lineWidth = 1.5;
+  context.strokeRect(screenX + 1, screenY + 1, width - 22, 74);
+  context.fillStyle = completed ? "#55e69a" : "#9bcfff";
+  context.font = "bold 8px Consolas, monospace";
+  context.fillText(completed ? "BUG FIXED" : "DEBUG NODE", screenX + 7, screenY + 13);
+
+  context.fillStyle = "rgba(72, 224, 220, 0.75)";
+  context.fillRect(screenX + 8, screenY + 22, 38, 2);
+  context.fillStyle = "rgba(168, 121, 255, 0.82)";
+  context.fillRect(screenX + 8, screenY + 30, 65, 2);
+  context.fillStyle = "rgba(72, 224, 220, 0.55)";
+  context.fillRect(screenX + 8, screenY + 38, 52, 2);
+  context.fillStyle = completed ? "#55e69a" : "#ff596d";
+  context.beginPath();
+  context.arc(x + width - 16, screenY + 12, 3, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#26364b";
+  context.fillRect(x + 8, y + 94, width - 16, 23);
+  context.fillStyle = "#60718a";
+  for (let key = 0; key < 8; key += 1) {
+    context.fillRect(x + 14 + key * 14, y + 101, 8, 3);
+    context.fillRect(x + 14 + key * 14, y + 108, 8, 3);
+  }
+  context.fillStyle = "#1a2a3e";
+  context.fillRect(x + 49, y + 117, 42, 31);
+  context.fillStyle = "#405878";
+  context.fillRect(x + 22, y + 149, width - 44, 5);
+  context.fillRect(x + 35, y + 154, width - 70, 5);
+
+  const beaconX = x + width / 2;
+  context.globalAlpha = pulse;
+  context.strokeStyle = accent;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(beaconX, y - 10);
+  context.lineTo(beaconX, y - 2);
+  context.stroke();
+  context.beginPath();
+  context.arc(beaconX, y - 13, 4, 0, Math.PI * 2);
+  context.fillStyle = accent;
+  context.fill();
+  context.restore();
+}
+
+function isPlayerNearDebugTerminal() {
+  const playerCenterX = gameState.x + robotWidth / 2;
+  const playerCenterY = gameState.y + robotHeight / 2;
+  const distance = Math.hypot(
+    playerCenterX - debugTerminalPosition.centerX,
+    playerCenterY - debugTerminalPosition.centerY,
+  );
+
+  return distance <= debugTerminalPosition.interactionRadius;
+}
+
+function updateTerminalPrompt() {
+  if (!terminalPrompt) {
+    return;
+  }
+
+  terminalPrompt.hidden = !(
+    gameState.active &&
+    !gameState.terminalOpen &&
+    isPlayerNearDebugTerminal()
+  );
+}
+
+function updateScoreDisplays() {
+  scoreDisplays.forEach((display) => {
+    display.textContent = String(gameState.score);
+  });
+}
+
+function updateCompletedTerminalUI() {
+  if (!gameState.terminalCompleted) {
+    return;
+  }
+
+  const feedback = document.querySelector("#terminal-feedback");
+  const explanation = document.querySelector("#terminal-explanation");
+
+  if (feedback) {
+    feedback.textContent = "BUG FIXED!";
+    feedback.className = "terminal-feedback is-correct";
+  }
+
+  if (explanation) {
+    explanation.hidden = false;
+  }
+
+  document.querySelectorAll("[data-debug-answer]").forEach((button) => {
+    button.disabled = true;
+  });
+}
+
+function openDebugTerminal() {
+  if (
+    !gameState.active ||
+    gameState.terminalOpen ||
+    !isPlayerNearDebugTerminal() ||
+    !terminalOverlay
+  ) {
+    return;
+  }
+
+  gameState.terminalOpen = true;
+  gameState.keys.clear();
+  terminalOverlay.hidden = false;
+  updateScoreDisplays();
+  updateCompletedTerminalUI();
+  updateTerminalPrompt();
+
+  const firstAction = terminalOverlay.querySelector(
+    gameState.terminalCompleted ? "[data-terminal-close]" : "[data-debug-answer]",
+  );
+  firstAction?.focus({ preventScroll: true });
+}
+
+function closeDebugTerminal() {
+  if (!gameState.terminalOpen || !terminalOverlay) {
+    return;
+  }
+
+  gameState.terminalOpen = false;
+  gameState.keys.clear();
+  terminalOverlay.hidden = true;
+  updateTerminalPrompt();
+  gameplayCanvas?.focus({ preventScroll: true });
+}
+
+function submitDebugAnswer(answer) {
+  if (!gameState.active || !gameState.terminalOpen || gameState.terminalCompleted) {
+    return;
+  }
+
+  const feedback = document.querySelector("#terminal-feedback");
+  if (!feedback) {
+    return;
+  }
+
+  if (answer !== "correct") {
+    feedback.textContent = "INCORRECT! That change does not match the access rule. Try again.";
+    feedback.className = "terminal-feedback is-incorrect";
+    return;
+  }
+
+  gameState.terminalCompleted = true;
+  gameState.score += 100;
+  updateScoreDisplays();
+  updateCompletedTerminalUI();
+}
 
 function resizeGameplayCanvas() {
   if (!gameplayCanvas || !gameplayContext) {
@@ -628,6 +832,7 @@ function resizeGameplayCanvas() {
     gameState.y = Math.max(bounds.minY, Math.min(bounds.maxY, gameState.y));
   }
 
+  updateTerminalPrompt();
   drawPlayer();
 }
 
@@ -652,6 +857,7 @@ function drawPlayer() {
     offsetX * gameplayPixelRatio,
     offsetY * gameplayPixelRatio,
   );
+  drawDebugTerminal(gameplayContext, performance.now());
   gameplayContext.drawImage(
     debugBotCanvas,
     gameState.x,
@@ -695,6 +901,10 @@ function getPlayerBounds() {
 }
 
 function updatePlayer(deltaSeconds) {
+  if (!gameState.active || gameState.terminalOpen) {
+    return;
+  }
+
   let horizontal = 0;
   let vertical = 0;
 
@@ -732,17 +942,25 @@ function runGameFrame(timestamp) {
 
   updatePlayer(deltaSeconds);
   drawDebugBot(timestamp);
+  updateTerminalPrompt();
   drawPlayer();
   gameFrameId = requestAnimationFrame(runGameFrame);
 }
 
 function setGameActive(isActive) {
   gameState.active = isActive;
+  gameState.terminalOpen = false;
   document.body.classList.toggle("game-active", isActive);
   gameState.keys.clear();
   previousGameFrameTime = 0;
+  updateScoreDisplays();
+
+  if (terminalOverlay) {
+    terminalOverlay.hidden = true;
+  }
 
   if (!isActive) {
+    updateTerminalPrompt();
     drawPlayer();
     return;
   }
@@ -751,6 +969,7 @@ function setGameActive(isActive) {
   gameState.x = (bounds.minX + bounds.maxX) / 2;
   gameState.y = Math.max(bounds.minY, Math.min(bounds.maxY, sceneHeight - robotHeight - 140));
   drawDebugBot(0);
+  updateTerminalPrompt();
   resizeGameplayCanvas();
 
   if (!gameFrameId) {
@@ -770,7 +989,45 @@ const movementKeys = new Set([
 ]);
 
 window.addEventListener("keydown", (event) => {
-  if (!gameState.active || !movementKeys.has(event.code)) {
+  if (gameState.terminalOpen && event.key === "Tab" && terminalOverlay) {
+    const focusableButtons = Array.from(
+      terminalOverlay.querySelectorAll("button:not(:disabled)"),
+    );
+    const firstButton = focusableButtons[0];
+    const lastButton = focusableButtons[focusableButtons.length - 1];
+
+    if (!focusableButtons.includes(document.activeElement)) {
+      event.preventDefault();
+      (event.shiftKey ? lastButton : firstButton)?.focus();
+    } else if (event.shiftKey && document.activeElement === firstButton) {
+      event.preventDefault();
+      lastButton?.focus();
+    } else if (!event.shiftKey && document.activeElement === lastButton) {
+      event.preventDefault();
+      firstButton?.focus();
+    }
+    return;
+  }
+
+  if (gameState.terminalOpen && event.code === "Escape") {
+    event.preventDefault();
+    closeDebugTerminal();
+    return;
+  }
+
+  if (!gameState.active) {
+    return;
+  }
+
+  if (event.code === "KeyE") {
+    if (!gameState.terminalOpen && isPlayerNearDebugTerminal()) {
+      event.preventDefault();
+      openDebugTerminal();
+    }
+    return;
+  }
+
+  if (gameState.terminalOpen || !movementKeys.has(event.code)) {
     return;
   }
 

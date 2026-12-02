@@ -398,6 +398,24 @@ h1 {
 
 .game-hud > div {
   min-width: 0;
+  flex: 1 1 220px;
+}
+
+.game-score {
+  display: flex;
+  margin: 0 2px 0 auto;
+  align-items: baseline;
+  gap: 8px;
+  color: #aab8ca;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.game-score strong {
+  color: var(--cyan);
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
 .game-exit {
@@ -420,7 +438,39 @@ h1 {
 }
 
 .game-controls {
+  width: 100%;
   padding: 13px 17px;
+}
+
+.game-bottom {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.terminal-prompt {
+  margin: 0;
+  padding: 10px 18px;
+  border: 1px solid rgba(72, 224, 220, 0.55);
+  background: rgba(8, 18, 31, 0.92);
+  box-shadow: 0 0 22px rgba(72, 224, 220, 0.16);
+  color: #e8fafa;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.terminal-prompt kbd {
+  display: inline-grid;
+  min-width: 24px;
+  height: 24px;
+  margin: 0 3px;
+  place-items: center;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font: inherit;
 }
 
 .game-control-title {
@@ -465,6 +515,211 @@ h1 {
   font-size: 0.54rem;
   font-weight: 700;
   letter-spacing: 0.08em;
+}
+
+.debug-terminal-overlay {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  padding: 24px;
+  place-items: center;
+  background: rgba(3, 8, 17, 0.78);
+  backdrop-filter: blur(7px);
+}
+
+.debug-terminal-dialog {
+  width: min(100%, 650px);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: clamp(20px, 4vw, 34px);
+  border: 1px solid rgba(72, 164, 232, 0.62);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(116, 72, 191, 0.13), transparent 42%),
+    linear-gradient(145deg, rgba(12, 24, 42, 0.99), rgba(8, 14, 27, 0.99));
+  box-shadow:
+    0 0 0 1px rgba(168, 121, 255, 0.14),
+    0 20px 80px rgba(0, 0, 0, 0.52),
+    0 0 34px rgba(72, 168, 232, 0.12);
+}
+
+.debug-terminal-header,
+.terminal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.terminal-kicker {
+  display: flex;
+  margin: 0 0 9px;
+  align-items: center;
+  gap: 8px;
+  color: #82bfff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.terminal-light {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--purple);
+  box-shadow: 0 0 9px rgba(168, 121, 255, 0.9);
+}
+
+.debug-terminal-header h2 {
+  color: #f0f6ff;
+  font-size: clamp(1.35rem, 4vw, 1.8rem);
+}
+
+.terminal-close {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(137, 167, 199, 0.35);
+  background: rgba(14, 27, 45, 0.8);
+  color: #c3d0e0;
+  cursor: pointer;
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.terminal-close:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.terminal-intro,
+.terminal-question {
+  color: #b6c4d6;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.terminal-intro {
+  margin: 21px 0 12px;
+}
+
+.code-window {
+  overflow-x: auto;
+  margin: 0;
+  padding: 15px 17px;
+  border: 1px solid rgba(110, 150, 189, 0.25);
+  border-left: 3px solid #6aa9ed;
+  background: rgba(3, 9, 18, 0.82);
+  color: #d7e7fa;
+  font: 0.81rem/1.7 Consolas, "Courier New", monospace;
+  tab-size: 2;
+}
+
+.code-window code {
+  color: inherit;
+  font: inherit;
+}
+
+.terminal-question {
+  margin: 17px 0 12px;
+}
+
+.terminal-answers {
+  display: grid;
+  gap: 8px;
+}
+
+.terminal-answers button {
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid rgba(104, 151, 190, 0.3);
+  background: rgba(15, 29, 48, 0.82);
+  color: #dce8f6;
+  cursor: pointer;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  text-align: left;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.terminal-answers button:hover:not(:disabled) {
+  border-color: #65b8ef;
+  background: rgba(31, 61, 93, 0.86);
+}
+
+.terminal-answers button:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+
+.terminal-answers code,
+.terminal-explanation code {
+  color: #8bdcff;
+  font: 0.95em Consolas, "Courier New", monospace;
+}
+
+.terminal-feedback {
+  min-height: 24px;
+  margin: 14px 0 0;
+  color: #aab8ca;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.terminal-feedback.is-incorrect {
+  color: #ff8290;
+}
+
+.terminal-feedback.is-correct {
+  color: var(--green);
+}
+
+.terminal-explanation {
+  margin: 8px 0 0;
+  padding: 11px 13px;
+  border-left: 2px solid var(--green);
+  background: rgba(85, 230, 154, 0.08);
+  color: #c3d8ce;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.terminal-footer {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(130, 164, 196, 0.18);
+}
+
+.terminal-score {
+  color: #91a2b8;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.terminal-score strong {
+  margin-left: 5px;
+  color: var(--cyan);
+  font-size: 0.9rem;
+}
+
+.terminal-close-action {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgba(168, 121, 255, 0.42);
+  background: rgba(55, 37, 83, 0.45);
+  color: #e2d5ff;
+  cursor: pointer;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+}
+
+.terminal-close-action:hover {
+  border-color: var(--purple);
+  background: rgba(73, 48, 112, 0.62);
 }
 
 .sub-screen .eyebrow {
@@ -888,6 +1143,18 @@ h2 {
     padding: 12px;
   }
 
+  .game-hud {
+    flex-wrap: wrap;
+  }
+
+  .game-hud > div {
+    flex-basis: 100%;
+  }
+
+  .game-score {
+    margin-left: 0;
+  }
+
   .game-hud h2 {
     max-width: 220px;
     font-size: 1rem;
@@ -906,6 +1173,21 @@ h2 {
 
   .key-guide {
     align-self: flex-end;
+  }
+
+  .debug-terminal-overlay {
+    padding: 12px;
+  }
+
+  .debug-terminal-dialog {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100svh - 24px);
+    padding: 20px 16px;
+  }
+
+  .code-window {
+    padding: 12px;
+    font-size: 0.72rem;
   }
 
   .bottom-bar {
