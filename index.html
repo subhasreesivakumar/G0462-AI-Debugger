@@ -13,13 +13,9 @@
     <script src="js/main.js" defer></script>
   </head>
   <body>
-    <!-- The Canvas adds atmosphere only; it is not a game play area. -->
+    <!-- The Canvas holds a decorative laboratory backdrop, not game logic. -->
     <div class="lab-backdrop" aria-hidden="true">
-      <canvas id="ambient-canvas"></canvas>
-      <div class="lab-arch lab-arch-outer"></div>
-      <div class="lab-arch lab-arch-middle"></div>
-      <div class="lab-arch lab-arch-inner"></div>
-      <div class="lab-floor"></div>
+      <canvas id="lab-canvas"></canvas>
     </div>
 
     <main class="menu-shell">
@@ -148,7 +144,7 @@
       </section>
 
       <footer class="bottom-bar">
-        <span><span class="footer-dot"></span> BUILD 00.03 <span class="footer-divider">/</span> MENU PROTOTYPE</span>
+        <span><span class="footer-dot"></span> BUILD 00.04 <span class="footer-divider">/</span> ENVIRONMENT PREVIEW</span>
         <span>G0462 <span class="footer-divider">•</span> ALL SYSTEMS DIAGNOSTIC</span>
       </footer>
     </main>
