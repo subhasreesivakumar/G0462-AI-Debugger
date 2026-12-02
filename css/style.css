@@ -1,0 +1,175 @@
+/* Base colors and spacing shared across the setup screen. */
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #080d18;
+  color: #e8eef8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --muted: #8d9bb2;
+  --cyan: #48e0dc;
+  --line: rgba(130, 164, 196, 0.18);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(19, 51, 74, 0.42), transparent 55%),
+    #080d18;
+}
+
+.page-shell {
+  width: min(100% - 40px, 1080px);
+  margin: 0 auto;
+  padding: 54px 0 28px;
+}
+
+.site-header {
+  margin-bottom: 32px;
+}
+
+.project-label,
+.eyebrow {
+  margin: 0;
+  color: var(--cyan);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.project-label span {
+  padding: 0 7px;
+  color: #718198;
+}
+
+h1 {
+  margin: 14px 0 10px;
+  font-size: clamp(2rem, 5vw, 3.35rem);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+
+.title-divider {
+  color: var(--cyan);
+  font-weight: 400;
+}
+
+.intro {
+  max-width: 620px;
+  margin: 0;
+  color: #a7b3c5;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.game-panel {
+  overflow: hidden;
+  border: 1px solid rgba(86, 135, 165, 0.34);
+  border-radius: 12px;
+  background: #0b1321;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35), 0 0 35px rgba(44, 197, 200, 0.06);
+}
+
+.panel-topline,
+.panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 18px;
+  color: #8e9db2;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.panel-topline {
+  border-bottom: 1px solid var(--line);
+}
+
+.status-indicator {
+  width: 7px;
+  height: 7px;
+  margin-right: -8px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 10px rgba(72, 224, 220, 0.8);
+}
+
+.panel-version {
+  margin-left: auto;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #0a1321;
+}
+
+.panel-footer {
+  border-top: 1px solid var(--line);
+  font-size: 0.62rem;
+}
+
+.setup-note {
+  padding: 27px 2px 32px;
+}
+
+.setup-note h2 {
+  margin: 9px 0 6px;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.setup-note > p:last-child {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.site-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+  color: #738198;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+.footer-dot {
+  padding: 0 5px;
+  color: var(--cyan);
+}
+
+@media (max-width: 560px) {
+  .page-shell {
+    width: min(100% - 28px, 1080px);
+    padding-top: 34px;
+  }
+
+  .site-header {
+    margin-bottom: 24px;
+  }
+
+  .panel-topline,
+  .panel-footer {
+    padding-right: 12px;
+    padding-left: 12px;
+    font-size: 0.56rem;
+  }
+
+  .site-footer {
+    font-size: 0.58rem;
+  }
+}
