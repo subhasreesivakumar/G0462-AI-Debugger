@@ -1,0 +1,205 @@
+# G0462 – AI Debugger: Game Design
+
+## 1. Game overview
+
+**G0462 – AI Debugger** is a 2D cyber-tech puzzle game set inside a futuristic
+AI research laboratory. Players explore lab spaces, investigate system errors,
+and repair malfunctioning systems by solving puzzles.
+
+The design aims to make debugging feel like a friendly adventure: errors are
+presented as understandable challenges, instructions are clear, and each
+success visibly restores part of the laboratory.
+
+**Technology direction:** HTML5, CSS3, vanilla JavaScript, and HTML5 Canvas.
+The project will not use a game engine, paid APIs, or external libraries.
+
+## 2. Story
+
+The G0462 research laboratory has suffered a chain of software failures. Its
+central AI can no longer coordinate the lab's systems, leaving important
+equipment in safe mode. The player is a small maintenance AI robot assigned to
+inspect the facility and restore its systems one error at a time.
+
+The story is a simple setting for the puzzles. It can be expanded as the game
+design develops.
+
+## 3. Player objective
+
+Explore each laboratory, understand the system's instructions, and resolve its
+errors. The player progresses from a guided beginner lab to a more demanding
+cyber lab. Completing a level restores its systems and unlocks the next step
+of the mission.
+
+The experience should reward careful observation, logical thinking, and
+learning from mistakes. The player should always be able to understand the
+current goal and how much progress remains.
+
+## 4. Player character
+
+The player character is a small, friendly maintenance AI robot.
+
+- **Silhouette:** Compact body with a rounded head, readable from the
+  side-view game camera.
+- **Face:** A simple cyan-lit digital face, expressive enough to feel friendly
+  without looking organic.
+- **Technology details:** A small status light, a tool or scanner attachment,
+  and a few purple interface accents.
+- **Animation direction:** Subtle idle lights and clear visual feedback are
+  preferred over busy effects. Movement and animation are future work and are
+  not implemented in this phase.
+
+## 5. Visual design
+
+Use a clean, high-contrast cyber-tech interface that stays readable while
+showing a futuristic laboratory. Dark navy surfaces form the background.
+Neon cyan identifies useful objects and active interface elements; purple
+marks advanced technology. Red and green communicate error and success states.
+
+Keep the screen uncluttered: use consistent spacing, short labels, and clear
+separation between the play area and HUD. Reserve glow effects for important
+interactions so they do not compete with puzzle instructions.
+
+### Color palette
+
+| Purpose | Color | Hex |
+| --- | --- | --- |
+| Main background | Dark navy | `#080D18` |
+| Panel and play-area surface | Deep blue navy | `#0B1321` |
+| Primary highlight and active UI | Neon cyan | `#48E0DC` |
+| Advanced technology effects | Electric purple | `#A879FF` |
+| Error and warning indicators | Alert red | `#FF5364` |
+| Success and repaired indicators | Signal green | `#55E69A` |
+| Main text | Cool white | `#E8EEF8` |
+| Secondary text | Muted blue-grey | `#8D9BB2` |
+
+Use color together with icons, labels, or shapes so that important states are
+not communicated by color alone.
+
+## 6. Screen layout
+
+The Canvas is the main visual area for the future game. Menus and status
+information should use a consistent interface around or within it. These are
+design descriptions only; the screens are not built in Phase 02.
+
+### Main menu
+
+- Show the game title and a prominent **Start** action.
+- Offer **Level Select** and **How to Play** as secondary actions.
+- Include a small settings area for sound and display options when those
+  features exist.
+- Keep the background restrained so the title and choices are easy to read.
+
+### Level selection
+
+- Show each level as a clearly named card with its difficulty and completion
+  status.
+- Make the beginner laboratory the first available level.
+- Show later levels as unavailable until the required earlier level is
+  completed.
+
+### Game screen
+
+- Keep the playable laboratory in the central Canvas area.
+- Put the level name and objective near the top of the play area.
+- Keep the HUD in a stable strip at the top or bottom, outside the main puzzle
+  action area where possible.
+- Show system errors and instructions next to the relevant system.
+
+### Pause screen
+
+- Pause the action and place a readable overlay over the game screen.
+- Offer **Resume**, **Restart Level**, and **Main Menu** choices.
+- Keep the current level and progress visible behind or within the overlay.
+
+### Victory screen
+
+- Clearly state that the laboratory system is repaired.
+- Summarize score and debugging progress.
+- Offer **Continue** when another level is unlocked, plus **Replay** and
+  **Main Menu** options.
+
+### Game over screen
+
+- Explain that the current run has ended, using calm and helpful language.
+- Show the final score and remaining-attempt outcome.
+- Offer **Retry Level** and **Main Menu** choices.
+
+## 7. Level 1: Beginner Debugging Laboratory
+
+**Difficulty:** Easy  
+**Purpose:** Teach the basic idea of finding and correcting a system error.
+
+The first level takes place in a clean, well-lit diagnostic lab. Cyan guidance
+markers draw attention to the system that needs attention. Instructions appear
+before the first task and use short, plain language.
+
+- Introduce one error at a time, such as a disconnected data link or a
+  mismatched system setting.
+- Use simple, self-contained puzzles with a small number of choices.
+- Provide hints or a clear visual indication of which system needs inspection.
+- Show immediate feedback when a step is correct or needs another attempt.
+- Finish with a clear repaired-system message and an introduction to the next
+  lab.
+
+This design helps players learn the interface before they face more complex
+systems. Puzzle interactions themselves are future implementation work.
+
+## 8. Level 2: Advanced Cyber Laboratory
+
+**Difficulty:** Medium  
+**Purpose:** Combine learned debugging ideas and introduce environmental
+switches and limited debugging resources.
+
+The second level is a darker, more complex laboratory with purple technology
+accents and more interconnected systems. Players must pay attention to both
+the system status and the environment.
+
+- Present more complex system errors that require multiple reasoning steps.
+- Add environmental switches that change which systems are powered or
+  accessible.
+- Give the player a limited number of debugging attempts or tools. The exact
+  resource and amount should be balanced during gameplay development.
+- Explain the resource limit before the player commits to an action.
+- Use clear warning signals and permit recovery through level restart or other
+  designed retry options.
+
+This level builds on the beginner lab without relying on confusing instructions
+or surprise penalties. Switch puzzles, resource tracking, and their rules are
+not implemented in Phase 02.
+
+## 9. HUD design
+
+The HUD should be compact and consistently placed so it provides useful
+information without covering the puzzles.
+
+| HUD item | What it tells the player |
+| --- | --- |
+| Score | Points earned for progress, correct solutions, or other rewards defined during balancing. |
+| Timer | Time spent in the current level, if timed play is enabled. |
+| Current level | The level number and laboratory name. |
+| Debugging progress | How many system errors have been resolved and how many remain. |
+| Remaining attempts | The retries or debugging resources still available in the current level. |
+
+Use text and simple icons alongside the palette colors. Make the timer optional
+or non-pressuring unless testing shows that a time limit improves the intended
+experience.
+
+## 10. Future gameplay features
+
+These are ideas for later implementation phases, not features of the current
+project build:
+
+- Robot movement and laboratory exploration.
+- Interactive systems and puzzle rules.
+- Environmental switches and limited debugging resources.
+- Level progression and save data.
+- Score, timer, progress, and attempt tracking.
+- Pause, victory, and game over behavior.
+- Sound effects, music, and accessibility options.
+- More laboratories, puzzle variations, hints, and difficulty tuning.
+
+## Phase 02 scope
+
+Phase 02 defines the concept and design only. The existing Phase 01 page remains
+a static setup screen. Robot movement, actual puzzles, enemies, levels, and
+gameplay logic have not been implemented.
