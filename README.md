@@ -8,14 +8,14 @@ engine, paid APIs, or external libraries.
 The game concept, visual direction, screen layouts, HUD, and two planned levels
 are described in [GAME_DESIGN.md](GAME_DESIGN.md). The current build includes a
 responsive main-menu prototype over a layered, animated 2D laboratory
-background, plus a small animated DebugBot preview on the gameplay placeholder.
-Gameplay has not been implemented.
+background, plus a bounded keyboard movement test using DebugBot. Puzzle
+gameplay has not been implemented.
 
 ## Project files
 
-- `index.html` — the page structure, menu screens, background and character canvases, and links to the stylesheet and JavaScript.
+- `index.html` — the page structure, menu screens, background and gameplay canvases, and links to the stylesheet and JavaScript.
 - `css/style.css` — responsive cyber-tech styling, canvas placement, and menu transitions.
-- `js/main.js` — switches menu screens and draws the layered lab background and animated DebugBot preview.
+- `js/main.js` — switches menu screens, animates DebugBot, and runs its active-screen keyboard movement loop.
 - `assets/images/` — reserved for image assets in a future phase.
 - `assets/sounds/` — reserved for audio assets in a future phase.
 - `GAME_DESIGN.md` — game concept, story, visual design, planned screens, levels, and HUD.
@@ -36,6 +36,6 @@ is not required for this menu and background preview.
 
 Phase 01 established the project structure, Phase 02 documents the game design,
 Phase 03 adds the menu UI, Phase 04 adds its decorative laboratory background,
-and Phase 05 adds DebugBot's idle character preview. The menu's gameplay screen
-is still a placeholder; robot movement, playable levels, actual puzzles,
-enemies, and game logic are intentionally not implemented yet.
+Phase 05 adds DebugBot's character design, and Phase 06 adds a movement-only
+test. Puzzles, enemies, and complete playable levels are intentionally not
+implemented yet.

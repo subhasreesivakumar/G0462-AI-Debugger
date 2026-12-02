@@ -39,7 +39,12 @@
           </div>
 
           <nav class="main-navigation" aria-label="Main menu">
-            <button class="menu-button menu-button-primary" type="button" data-screen-target="coming-soon">
+            <button
+              class="menu-button menu-button-primary"
+              type="button"
+              data-screen-target="game"
+              data-start-level="Level 1 — Beginner Debugging Laboratory"
+            >
               <span class="button-index">01</span>
               <span>PLAY</span>
               <span class="button-arrow" aria-hidden="true">→</span>
@@ -72,19 +77,19 @@
         <section class="screen sub-screen" data-screen="level-select" aria-labelledby="levels-title" hidden>
           <p class="eyebrow">MISSION ARCHIVE / 02 FILES</p>
           <h2 id="levels-title">SELECT A LABORATORY</h2>
-          <p class="screen-description">Choose a mission preview. Gameplay is not available yet.</p>
+          <p class="screen-description">Choose a lab for a movement-only preview. Puzzles are not included yet.</p>
           <div class="level-grid">
             <button class="level-card" type="button" data-level="Level 1 — Beginner Debugging Laboratory">
               <span class="level-number">01 <span class="level-status">BEGINNER</span></span>
               <span class="level-name">Debugging Laboratory</span>
               <span class="level-description">Learn to identify basic system errors.</span>
-              <span class="level-action">VIEW MISSION <span aria-hidden="true">→</span></span>
+              <span class="level-action">START MOVEMENT TEST <span aria-hidden="true">→</span></span>
             </button>
             <button class="level-card level-card-advanced" type="button" data-level="Level 2 — Advanced Cyber Laboratory">
               <span class="level-number">02 <span class="level-status">ADVANCED</span></span>
               <span class="level-name">Advanced Cyber Lab</span>
               <span class="level-description">A preview of switches and complex errors.</span>
-              <span class="level-action">VIEW MISSION <span aria-hidden="true">→</span></span>
+              <span class="level-action">START MOVEMENT TEST <span aria-hidden="true">→</span></span>
             </button>
           </div>
           <button class="back-button" type="button" data-screen-target="main-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
@@ -99,7 +104,7 @@
             <li><span class="instruction-number">02</span><span><strong>Trace the problem.</strong> Use the clues to work out what needs repair.</span></li>
             <li><span class="instruction-number">03</span><span><strong>Restore the lab.</strong> Solve each system issue to make progress through the facility.</span></li>
           </ol>
-          <p class="info-note">These are design instructions for a future game. Controls and puzzles are not implemented yet.</p>
+          <p class="info-note">Move DebugBot with the arrow keys or W, A, S, D while the movement preview is active. Puzzles are not implemented yet.</p>
           <button class="back-button" type="button" data-screen-target="main-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
         </section>
 
@@ -133,6 +138,39 @@
           <button class="back-button" type="button" data-screen-target="main-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
         </section>
 
+        <section class="screen game-screen" data-screen="game" aria-labelledby="active-level-title" hidden>
+          <canvas
+            id="gameplay-canvas"
+            width="1280"
+            height="720"
+            role="img"
+            aria-label="Movement test area. Move DebugBot using arrow keys or W, A, S, D."
+          >
+            Use the arrow keys or W, A, S, D to move DebugBot inside the laboratory.
+          </canvas>
+          <div class="game-overlay">
+            <header class="game-hud">
+              <div>
+                <p class="game-status-label"><span class="status-light" aria-hidden="true"></span> ACTIVE SIMULATION / MOVEMENT TEST</p>
+                <h2 id="active-level-title">Level 1 — Beginner Debugging Laboratory</h2>
+              </div>
+              <button class="game-exit" type="button" data-screen-target="main-menu">EXIT TO MENU</button>
+            </header>
+            <footer class="game-controls">
+              <div>
+                <p class="game-control-title">MOVE DEBUGBOT</p>
+                <p class="game-control-copy">Use the arrow keys or W, A, S, D. Diagonal movement is normalized.</p>
+              </div>
+              <div class="key-guide" aria-label="Movement keys: W A S D or arrow keys">
+                <kbd>W</kbd>
+                <div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+                <span class="key-guide-divider">OR</span>
+                <div><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div>
+              </div>
+            </footer>
+          </div>
+        </section>
+
         <section class="screen sub-screen coming-screen" data-screen="coming-soon" aria-labelledby="coming-title" hidden>
           <p class="eyebrow"><span class="error-light" aria-hidden="true"></span> SIMULATION NOT AVAILABLE</p>
           <h2 id="coming-title">GAMEPLAY<br><span class="accent-text">COMING SOON</span></h2>
@@ -156,7 +194,7 @@
       </section>
 
       <footer class="bottom-bar">
-        <span><span class="footer-dot"></span> BUILD 00.04 <span class="footer-divider">/</span> ENVIRONMENT PREVIEW</span>
+        <span><span class="footer-dot"></span> BUILD 00.06 <span class="footer-divider">/</span> MOVEMENT TEST</span>
         <span>G0462 <span class="footer-divider">•</span> ALL SYSTEMS DIAGNOSTIC</span>
       </footer>
     </main>

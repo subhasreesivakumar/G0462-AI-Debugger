@@ -44,9 +44,9 @@ The player character is **DebugBot**, a small, friendly maintenance AI robot.
   trim, small mechanical arms and legs, and a friendly cyan digital face.
 - **Technology details:** A small antenna status light and simple chest
   indicators add character without making the silhouette busy.
-- **Animation direction:** A gentle floating idle pose and softly pulsing eyes
-  make the character feel active. Walking and other gameplay animation are
-  future work.
+- **Animation and controls:** A gentle floating idle pose and softly pulsing
+  eyes make the character feel active. Basic arrow-key/WASD movement is
+  available in a bounded test area; walking animation is future work.
 
 ## 5. Visual design
 
@@ -189,7 +189,7 @@ experience.
 These are ideas for later implementation phases, not features of the current
 project build:
 
-- Robot movement and laboratory exploration.
+- Expanded laboratory exploration, walking animation, and object collision.
 - Interactive systems and puzzle rules.
 - Environmental switches and limited debugging resources.
 - Level progression and save data.
@@ -200,6 +200,6 @@ project build:
 
 ## Phase 02 scope
 
-Phase 02 defines the concept and design only. The existing Phase 01 page remains
-a static setup screen. Robot movement, actual puzzles, enemies, levels, and
-gameplay logic have not been implemented.
+Phase 02 defines the concept and design only. Later phases add the menu,
+laboratory backdrop, DebugBot preview, and a bounded movement test. Actual
+puzzles, enemies, and complete playable levels have not been implemented.

@@ -1,5 +1,15 @@
 // Switch between the menu's pre-built screens without reloading the page.
 const screens = document.querySelectorAll("[data-screen]");
+const defaultGameLevel = "Level 1 — Beginner Debugging Laboratory";
+const gameState = {
+  active: false,
+  level: defaultGameLevel,
+  x: 0,
+  y: 0,
+  keys: new Set(),
+};
+let gameFrameId = 0;
+let previousGameFrameTime = 0;
 
 function showScreen(screenName) {
   let activeScreen;
@@ -21,6 +31,12 @@ function showScreen(screenName) {
     heading.focus({ preventScroll: true });
   }
 
+  const activeLevelHeading = document.querySelector("#active-level-title");
+  if (activeLevelHeading) {
+    activeLevelHeading.textContent = gameState.level;
+  }
+
+  setGameActive(screenName === "game");
   setDebugBotPreview(screenName === "coming-soon");
 }
 
@@ -35,6 +51,9 @@ document.addEventListener("click", (event) => {
 
   if (navigationButton) {
     event.preventDefault();
+    if (navigationButton.dataset.startLevel) {
+      gameState.level = navigationButton.dataset.startLevel;
+    }
     showScreen(navigationButton.dataset.screenTarget);
     return;
   }
@@ -42,10 +61,8 @@ document.addEventListener("click", (event) => {
   const levelButton = target.closest("[data-level]");
 
   if (levelButton) {
-    const selectedLevel = document.querySelector(".selected-level");
-    selectedLevel.textContent = levelButton.dataset.level;
-    selectedLevel.hidden = false;
-    showScreen("coming-soon");
+    gameState.level = levelButton.dataset.level;
+    showScreen("game");
     return;
   }
 
@@ -62,10 +79,10 @@ document.addEventListener("click", (event) => {
 const backgroundCanvas = document.querySelector("#lab-canvas");
 const backgroundContext = backgroundCanvas?.getContext("2d");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const sceneWidth = 1280;
+const sceneHeight = 720;
 
 if (backgroundCanvas && backgroundContext) {
-  const sceneWidth = 1280;
-  const sceneHeight = 720;
   let viewportWidth = 0;
   let viewportHeight = 0;
   let pixelRatio = 1;
@@ -552,11 +569,6 @@ function resizeDebugBotCanvas() {
   debugBotPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   debugBotCanvas.width = Math.round(160 * debugBotPixelRatio);
   debugBotCanvas.height = Math.round(140 * debugBotPixelRatio);
-
-  if (debugBotCanvas.closest("[data-screen]")?.hidden) {
-    return;
-  }
-
   drawDebugBot(0);
 }
 
@@ -592,3 +604,189 @@ if (debugBotCanvas && debugBotContext) {
   resizeDebugBotCanvas();
   window.addEventListener("resize", resizeDebugBotCanvas);
 }
+
+// Movement is enabled only on the active game screen.
+const gameplayCanvas = document.querySelector("#gameplay-canvas");
+const gameplayContext = gameplayCanvas?.getContext("2d");
+const robotWidth = 160;
+const robotHeight = 140;
+const movementSpeed = 280;
+let gameplayPixelRatio = 1;
+
+function resizeGameplayCanvas() {
+  if (!gameplayCanvas || !gameplayContext) {
+    return;
+  }
+
+  gameplayPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  gameplayCanvas.width = Math.round(window.innerWidth * gameplayPixelRatio);
+  gameplayCanvas.height = Math.round(window.innerHeight * gameplayPixelRatio);
+
+  if (gameState.active) {
+    const bounds = getPlayerBounds();
+    gameState.x = Math.max(bounds.minX, Math.min(bounds.maxX, gameState.x));
+    gameState.y = Math.max(bounds.minY, Math.min(bounds.maxY, gameState.y));
+  }
+
+  drawPlayer();
+}
+
+function drawPlayer() {
+  if (!gameplayCanvas || !gameplayContext) {
+    return;
+  }
+
+  gameplayContext.setTransform(1, 0, 0, 1, 0, 0);
+  gameplayContext.clearRect(0, 0, gameplayCanvas.width, gameplayCanvas.height);
+
+  if (!gameState.active || !debugBotCanvas) {
+    return;
+  }
+
+  const { scale, offsetX, offsetY } = getSceneTransform();
+  gameplayContext.setTransform(
+    scale * gameplayPixelRatio,
+    0,
+    0,
+    scale * gameplayPixelRatio,
+    offsetX * gameplayPixelRatio,
+    offsetY * gameplayPixelRatio,
+  );
+  gameplayContext.drawImage(
+    debugBotCanvas,
+    gameState.x,
+    gameState.y,
+    robotWidth,
+    robotHeight,
+  );
+}
+
+// Keep the game view aligned with the same proportional crop as the backdrop.
+function getSceneTransform() {
+  const scale = Math.max(
+    window.innerWidth / sceneWidth,
+    window.innerHeight / sceneHeight,
+  );
+  return {
+    scale,
+    offsetX: (window.innerWidth - sceneWidth * scale) / 2,
+    offsetY: (window.innerHeight - sceneHeight * scale) / 2,
+  };
+}
+
+// Convert the visible canvas edges back into the laboratory's logical units.
+function getPlayerBounds() {
+  const { scale, offsetX, offsetY } = getSceneTransform();
+  const minX = Math.max(0, -offsetX / scale);
+  const minY = Math.max(0, -offsetY / scale);
+
+  return {
+    minX,
+    minY,
+    maxX: Math.max(
+      minX,
+      Math.min(sceneWidth - robotWidth, (window.innerWidth - offsetX) / scale - robotWidth),
+    ),
+    maxY: Math.max(
+      minY,
+      Math.min(sceneHeight - robotHeight, (window.innerHeight - offsetY) / scale - robotHeight),
+    ),
+  };
+}
+
+function updatePlayer(deltaSeconds) {
+  let horizontal = 0;
+  let vertical = 0;
+
+  if (gameState.keys.has("ArrowLeft") || gameState.keys.has("KeyA")) horizontal -= 1;
+  if (gameState.keys.has("ArrowRight") || gameState.keys.has("KeyD")) horizontal += 1;
+  if (gameState.keys.has("ArrowUp") || gameState.keys.has("KeyW")) vertical -= 1;
+  if (gameState.keys.has("ArrowDown") || gameState.keys.has("KeyS")) vertical += 1;
+
+  // Normalize diagonal input so moving in two directions is not faster.
+  const length = Math.hypot(horizontal, vertical);
+  if (length > 0) {
+    horizontal /= length;
+    vertical /= length;
+  }
+
+  gameState.x += horizontal * movementSpeed * deltaSeconds;
+  gameState.y += vertical * movementSpeed * deltaSeconds;
+
+  // Clamp the whole sprite inside the portion of the scene visible in this viewport.
+  const bounds = getPlayerBounds();
+  gameState.x = Math.max(bounds.minX, Math.min(bounds.maxX, gameState.x));
+  gameState.y = Math.max(bounds.minY, Math.min(bounds.maxY, gameState.y));
+}
+
+function runGameFrame(timestamp) {
+  if (!gameState.active) {
+    gameFrameId = 0;
+    return;
+  }
+
+  const deltaSeconds = previousGameFrameTime
+    ? Math.min((timestamp - previousGameFrameTime) / 1000, 0.05)
+    : 0;
+  previousGameFrameTime = timestamp;
+
+  updatePlayer(deltaSeconds);
+  drawDebugBot(timestamp);
+  drawPlayer();
+  gameFrameId = requestAnimationFrame(runGameFrame);
+}
+
+function setGameActive(isActive) {
+  gameState.active = isActive;
+  document.body.classList.toggle("game-active", isActive);
+  gameState.keys.clear();
+  previousGameFrameTime = 0;
+
+  if (!isActive) {
+    drawPlayer();
+    return;
+  }
+
+  const bounds = getPlayerBounds();
+  gameState.x = (bounds.minX + bounds.maxX) / 2;
+  gameState.y = Math.max(bounds.minY, Math.min(bounds.maxY, sceneHeight - robotHeight - 140));
+  drawDebugBot(0);
+  resizeGameplayCanvas();
+
+  if (!gameFrameId) {
+    gameFrameId = requestAnimationFrame(runGameFrame);
+  }
+}
+
+const movementKeys = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "KeyW",
+  "KeyA",
+  "KeyS",
+  "KeyD",
+]);
+
+window.addEventListener("keydown", (event) => {
+  if (!gameState.active || !movementKeys.has(event.code)) {
+    return;
+  }
+
+  event.preventDefault();
+  gameState.keys.add(event.code);
+});
+
+window.addEventListener("keyup", (event) => {
+  if (movementKeys.has(event.code)) {
+    gameState.keys.delete(event.code);
+  }
+});
+
+window.addEventListener("blur", () => {
+  gameState.keys.clear();
+});
+
+window.addEventListener("resize", resizeGameplayCanvas);
+resizeGameplayCanvas();
