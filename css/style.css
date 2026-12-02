@@ -608,15 +608,16 @@ h1 {
 }
 
 .question-progress-header {
-  display: flex;
+  display: grid;
   margin: 21px 0 8px;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 12px;
 }
 
 .question-count {
   margin: 0;
+  grid-column: 1;
   color: #aab8ca;
   font-size: 0.63rem;
   font-weight: 700;
@@ -632,12 +633,58 @@ h1 {
 }
 
 .question-difficulty {
+  grid-column: 2;
+  justify-self: end;
   padding: 5px 8px;
   border: 1px solid rgba(168, 121, 255, 0.38);
   color: #d3baff;
   font-size: 0.56rem;
   font-weight: 700;
   letter-spacing: 0.1em;
+}
+
+.puzzle-difficulty-control {
+  display: flex;
+  min-width: 0;
+  grid-column: 1;
+  align-items: center;
+  gap: 9px;
+  color: #8fa4bf;
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.puzzle-difficulty-control select {
+  min-height: 34px;
+  min-width: 112px;
+  padding: 0 9px;
+  border: 1px solid rgba(72, 164, 232, 0.42);
+  background: #101b2c;
+  color: #e3efff;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: 0.04em;
+}
+
+.puzzle-difficulty-control select:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.question-reward {
+  grid-column: 2;
+  justify-self: end;
+  color: #91a2b8;
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.question-reward strong {
+  color: var(--cyan);
+  font-size: 0.82rem;
 }
 
 .question-progress {

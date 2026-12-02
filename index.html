@@ -11,6 +11,7 @@
     <title>G0462 – AI Debugger</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/debug-questions.js" defer></script>
+    <script src="js/puzzle-manager.js" defer></script>
     <script src="js/main.js" defer></script>
   </head>
   <body>
@@ -78,7 +79,7 @@
         <section class="screen sub-screen" data-screen="level-select" aria-labelledby="levels-title" hidden>
           <p class="eyebrow">MISSION ARCHIVE / 02 FILES</p>
           <h2 id="levels-title">SELECT A LABORATORY</h2>
-          <p class="screen-description">Choose a lab preview. The current build includes five beginner debugging questions.</p>
+          <p class="screen-description">Choose a lab preview and solve randomized puzzles at three difficulty levels.</p>
           <div class="level-grid">
             <button class="level-card" type="button" data-level="Level 1 — Beginner Debugging Laboratory">
               <span class="level-number">01 <span class="level-status">BEGINNER</span></span>
@@ -166,7 +167,7 @@
               <footer class="game-controls">
                 <div>
                   <p class="game-control-title">MOVE DEBUGBOT</p>
-                  <p class="game-control-copy">Arrow keys / W, A, S, D to move. Reach the terminal, press E, and solve five errors.</p>
+                  <p class="game-control-copy">Arrow keys / W, A, S, D to move. Reach the terminal, press E, and solve the lab's debugging puzzles.</p>
                 </div>
                 <div class="key-guide" aria-label="Movement keys: W A S D or arrow keys">
                   <kbd>W</kbd>
@@ -192,10 +193,18 @@
                 </div>
                 <button class="terminal-close" type="button" data-terminal-close aria-label="Close debugging terminal">×</button>
               </header>
-
               <div class="question-progress-header">
-                <p class="question-count">QUESTION <strong id="question-number">1</strong><span> / </span><strong id="total-question-count">5</strong></p>
+                <p class="question-count">PUZZLE <strong id="question-number">1</strong><span> / </span><strong id="total-question-count">5</strong></p>
                 <span class="question-difficulty" id="question-difficulty">BEGINNER</span>
+                <label class="puzzle-difficulty-control" for="puzzle-difficulty">
+                  <span>SELECT DIFFICULTY</span>
+                  <select id="puzzle-difficulty">
+                    <option value="EASY">Easy</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HARD">Hard</option>
+                  </select>
+                </label>
+                <span class="question-reward">REWARD <strong id="puzzle-points-reward">0</strong> PTS</span>
               </div>
               <div
                 class="question-progress"
@@ -222,12 +231,12 @@
                 </button>
               </div>
 
-              <div class="terminal-completion" id="all-bugs-fixed" hidden>
+              <div class="terminal-completion" id="all-bugs-fixed" aria-live="polite" hidden>
                 <h3>ALL BUGS FIXED!</h3>
                 <p class="terminal-feedback is-correct" id="final-feedback" aria-live="polite">BUG FIXED!</p>
                 <p id="final-explanation"></p>
-                <p>All five debugging challenges are complete. The lab systems are back online.</p>
-                <p class="terminal-final-score">FINAL SCORE <strong id="final-score">0</strong></p>
+                <p id="puzzle-completion-message">All puzzles for this difficulty are complete.</p>
+                <p class="terminal-final-score">SESSION SCORE <strong id="final-score">0</strong></p>
               </div>
 
               <footer class="terminal-footer">
@@ -261,7 +270,7 @@
       </section>
 
       <footer class="bottom-bar">
-        <span><span class="footer-dot"></span> BUILD 00.08 <span class="footer-divider">/</span> DEBUGGING CHALLENGES</span>
+        <span><span class="footer-dot"></span> BUILD 00.09 <span class="footer-divider">/</span> PUZZLE MANAGEMENT</span>
         <span>G0462 <span class="footer-divider">•</span> ALL SYSTEMS DIAGNOSTIC</span>
       </footer>
     </main>

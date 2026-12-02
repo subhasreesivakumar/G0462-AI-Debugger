@@ -1,10 +1,10 @@
-// Each question stores its choices and correct answer separately from game logic.
+// Phase 08 questions remain in this pool alongside new difficulty levels.
 window.DEBUG_QUESTIONS = [
   {
-    questionId: "incorrect-condition",
+    puzzleId: "phase08-door-condition",
     title: "Repair the laboratory door check",
-    prompt: "The door should open when DebugBot has a key. Which change fixes the condition?",
-    code: `function canOpenDoor(hasKey) {
+    question: "The door should open when DebugBot has a key. Which change fixes the condition?",
+    codeSnippet: `function canOpenDoor(hasKey) {
   return hasKey === false;
 }`,
     choices: [
@@ -14,13 +14,16 @@ window.DEBUG_QUESTIONS = [
     ],
     correctAnswer: "b",
     explanation: "The door should open when hasKey is true, so the condition must check for true.",
-    difficulty: "Beginner",
+    difficulty: "EASY",
+    pointsReward: 100,
+    levels: ["level-1"],
+    category: "condition",
   },
   {
-    questionId: "wrong-variable-value",
+    puzzleId: "phase08-cell-requirement",
     title: "Set the correct power-cell requirement",
-    prompt: "The generator needs 2 cells to start. Which value should be corrected?",
-    code: `const requiredCells = 3;
+    question: "The generator needs 2 cells to start. Which value should be corrected?",
+    codeSnippet: `const requiredCells = 3;
 const collectedCells = 2;
 const generatorReady = collectedCells >= requiredCells;`,
     choices: [
@@ -30,13 +33,16 @@ const generatorReady = collectedCells >= requiredCells;`,
     ],
     correctAnswer: "c",
     explanation: "The rule says the generator needs 2 cells, so requiredCells should be 2.",
-    difficulty: "Beginner",
+    difficulty: "EASY",
+    pointsReward: 100,
+    levels: ["level-1"],
+    category: "variable",
   },
   {
-    questionId: "missing-logical-step",
+    puzzleId: "phase08-missing-tether-check",
     title: "Add the missing safety check",
-    prompt: "The airlock needs a suit and a connected safety tether. What check is missing?",
-    code: `function canUseAirlock(hasSuit) {
+    question: "The airlock needs a suit and a connected safety tether. What check is missing?",
+    codeSnippet: `function canUseAirlock(hasSuit) {
   return hasSuit;
 }`,
     choices: [
@@ -46,13 +52,53 @@ const generatorReady = collectedCells >= requiredCells;`,
     ],
     correctAnswer: "c",
     explanation: "Both requirements must be true, so add the tether check and join it with &&.",
-    difficulty: "Beginner",
+    difficulty: "EASY",
+    pointsReward: 100,
+    levels: ["level-1"],
+    category: "logic",
   },
   {
-    questionId: "incorrect-comparison",
+    puzzleId: "phase09-charge-value",
+    title: "Correct the battery charge value",
+    question: "The robot can boot with 50% charge. Which value is wrong?",
+    codeSnippet: `const requiredCharge = 75;
+const batteryCharge = 50;
+const canBoot = batteryCharge >= requiredCharge;`,
+    choices: [
+      { id: "a", text: "Change requiredCharge from 75 to 50." },
+      { id: "b", text: "Change batteryCharge from 50 to 75." },
+      { id: "c", text: "Change >= to <." },
+    ],
+    correctAnswer: "a",
+    explanation: "The rule sets the minimum at 50%, so requiredCharge should be 50.",
+    difficulty: "EASY",
+    pointsReward: 100,
+    levels: ["level-2"],
+    category: "variable",
+  },
+  {
+    puzzleId: "phase09-night-lights",
+    title: "Fix the night-light condition",
+    question: "Laboratory lights should turn on during the night shift. Which value should the condition check?",
+    codeSnippet: `const isNightShift = true;
+const lightsShouldBeOn = isNightShift === false;`,
+    choices: [
+      { id: "a", text: "Change === to !==." },
+      { id: "b", text: "Change false to true." },
+      { id: "c", text: "Change isNightShift to false." },
+    ],
+    correctAnswer: "b",
+    explanation: "When isNightShift is true, the lights should be on, so compare it with true.",
+    difficulty: "EASY",
+    pointsReward: 100,
+    levels: ["level-2"],
+    category: "condition",
+  },
+  {
+    puzzleId: "phase08-terminal-distance",
     title: "Fix the terminal distance check",
-    prompt: "DebugBot is near when the distance is 2 units or less. Which operator is correct?",
-    code: `const isNearTerminal = distance < 2;`,
+    question: "DebugBot is near when the distance is 2 units or less. Which operator is correct?",
+    codeSnippet: `const isNearTerminal = distance < 2;`,
     choices: [
       { id: "a", text: "Replace < with >." },
       { id: "b", text: "Replace < with <=." },
@@ -60,13 +106,16 @@ const generatorReady = collectedCells >= requiredCells;`,
     ],
     correctAnswer: "b",
     explanation: "The inclusive boundary includes a distance of exactly 2, so use <=.",
-    difficulty: "Beginner",
+    difficulty: "MEDIUM",
+    pointsReward: 100,
+    levels: ["level-1"],
+    category: "comparison",
   },
   {
-    questionId: "wrong-loop-condition",
+    puzzleId: "phase08-panel-loop",
     title: "Stop the scanner at the last panel",
-    prompt: "Visit each panel once without reading past the end of the list. Which loop fix is correct?",
-    code: `const panels = ["A", "B", "C"];
+    question: "Visit each panel once without reading past the end of the list. Which loop fix is correct?",
+    codeSnippet: `const panels = ["A", "B", "C"];
 for (let index = 0; index <= panels.length; index += 1) {
   console.log(panels[index]);
 }`,
@@ -77,6 +126,104 @@ for (let index = 0; index <= panels.length; index += 1) {
     ],
     correctAnswer: "c",
     explanation: "The last valid index is panels.length - 1, so the loop must stop before panels.length.",
-    difficulty: "Beginner",
+    difficulty: "MEDIUM",
+    pointsReward: 100,
+    levels: ["level-1"],
+    category: "loop",
+  },
+  {
+    puzzleId: "phase09-launch-function",
+    title: "Repair the launch function",
+    question: "Launch requires a pilot and ready engines. Which function condition matches that rule?",
+    codeSnippet: `function canLaunch(hasPilot, enginesReady) {
+  return hasPilot || enginesReady;
+}`,
+    choices: [
+      { id: "a", text: "Change || to &&." },
+      { id: "b", text: "Change hasPilot to !hasPilot." },
+      { id: "c", text: "Remove enginesReady from the function." },
+    ],
+    correctAnswer: "a",
+    explanation: "Both launch requirements must be true, so the function needs logical AND (&&).",
+    difficulty: "MEDIUM",
+    pointsReward: 150,
+    levels: ["level-2"],
+    category: "function-logic",
+  },
+  {
+    puzzleId: "phase09-module-loop",
+    title: "Scan the first module too",
+    question: "The scan should start at the first item, index 0. What needs changing?",
+    codeSnippet: `for (let index = 1; index < modules.length; index += 1) {
+  scanModule(modules[index]);
+}`,
+    choices: [
+      { id: "a", text: "Change index < modules.length to index <= modules.length." },
+      { id: "b", text: "Start index at 0 instead of 1." },
+      { id: "c", text: "Change index += 1 to index -= 1." },
+    ],
+    correctAnswer: "b",
+    explanation: "Array indexes start at 0, so starting at 1 skips the first module.",
+    difficulty: "MEDIUM",
+    pointsReward: 150,
+    levels: ["level-2"],
+    category: "loop",
+  },
+  {
+    puzzleId: "phase09-core-access",
+    title: "Restore the core access rule",
+    question: "Core access needs a badge or emergency override, and the alarm must be off. Which condition is correct?",
+    codeSnippet: `function canEnterCore(hasBadge, emergencyOverride, alarmActive) {
+  return hasBadge && emergencyOverride || alarmActive;
+}`,
+    choices: [
+      { id: "a", text: "hasBadge || emergencyOverride || alarmActive" },
+      { id: "b", text: "(hasBadge || emergencyOverride) && !alarmActive" },
+      { id: "c", text: "hasBadge && emergencyOverride && alarmActive" },
+    ],
+    correctAnswer: "b",
+    explanation: "Either access method is enough, but the alarm must be off; group the first checks and negate alarmActive.",
+    difficulty: "HARD",
+    pointsReward: 200,
+    levels: ["level-1"],
+    category: "multi-step-logic",
+  },
+  {
+    puzzleId: "phase09-diagnostic-lock",
+    title: "Make the diagnostic check safe",
+    question: "Diagnostics need power, an engineer or remote approval, and no maintenance lock. Which condition follows all three rules?",
+    codeSnippet: `function canRunDiagnostic(powerOn, engineerPresent, remoteApproval, maintenanceLock) {
+  return powerOn && engineerPresent || remoteApproval && maintenanceLock;
+}`,
+    choices: [
+      { id: "a", text: "powerOn && (engineerPresent || remoteApproval) && !maintenanceLock" },
+      { id: "b", text: "powerOn || engineerPresent && remoteApproval || maintenanceLock" },
+      { id: "c", text: "powerOn && engineerPresent && remoteApproval && maintenanceLock" },
+    ],
+    correctAnswer: "a",
+    explanation: "Power is always required, either approval path is accepted, and the maintenance lock must be off.",
+    difficulty: "HARD",
+    pointsReward: 200,
+    levels: ["level-2"],
+    category: "multi-step-logic",
+  },
+  {
+    puzzleId: "phase09-security-gate",
+    title: "Correct the security gate logic",
+    question: "Open the gate only with a valid code and either an admin or a work permit, while lockdown is off. Which condition is correct?",
+    codeSnippet: `function canOpenGate(validCode, isAdmin, hasWorkPermit, lockdown) {
+  return validCode && isAdmin || hasWorkPermit && lockdown;
+}`,
+    choices: [
+      { id: "a", text: "validCode || (isAdmin && hasWorkPermit) && !lockdown" },
+      { id: "b", text: "validCode && (isAdmin || hasWorkPermit) && !lockdown" },
+      { id: "c", text: "validCode && isAdmin && hasWorkPermit && lockdown" },
+    ],
+    correctAnswer: "b",
+    explanation: "The code and a clear lockdown are always required; the admin and work-permit paths are alternatives.",
+    difficulty: "HARD",
+    pointsReward: 200,
+    levels: ["level-2"],
+    category: "multi-step-logic",
   },
 ];

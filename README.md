@@ -9,16 +9,18 @@ The game concept, visual direction, screen layouts, HUD, and two planned levels
 are described in [GAME_DESIGN.md](GAME_DESIGN.md). The current build includes a
 responsive main-menu prototype over a layered, animated 2D laboratory
 background, plus a bounded keyboard movement test using DebugBot. The game
-screen includes an interactive debugging terminal with five beginner questions,
-answer feedback, per-question explanations, progress, and a shared score.
+screen includes a reusable puzzle manager with randomized Easy, Medium, and
+Hard JavaScript challenges, answer explanations, progress tracking, and the
+shared score. The original five Phase 08 questions remain in the puzzle pool.
 Complete playable levels and progression are not implemented.
 
 ## Project files
 
 - `index.html` — the page structure, menu screens, gameplay HUD, debug-terminal dialog, and linked canvases.
 - `css/style.css` — responsive cyber-tech styling, canvas placement, menu transitions, and terminal interface.
-- `js/main.js` — switches menu screens, animates DebugBot, runs movement, and manages terminal interaction and question progression.
-- `js/debug-questions.js` — stores the five question prompts, code samples, answer choices, correct answers, explanations, and difficulty levels.
+- `js/main.js` — switches menu screens, animates DebugBot, runs movement, and connects the terminal UI to puzzle management.
+- `js/debug-questions.js` — stores the Phase 08 questions and added puzzles, grouped by difficulty, level, and category.
+- `js/puzzle-manager.js` — validates puzzle data, selects random uncompleted puzzles, checks answers, tracks progress, and calculates rewards.
 - `assets/images/` — reserved for image assets in a future phase.
 - `assets/sounds/` — reserved for audio assets in a future phase.
 - `GAME_DESIGN.md` — game concept, story, visual design, planned screens, levels, and HUD.
@@ -41,5 +43,6 @@ Phase 01 established the project structure, Phase 02 documents the game design,
 Phase 03 adds the menu UI, Phase 04 adds its decorative laboratory background,
 Phase 05 adds DebugBot's character design, Phase 06 adds bounded keyboard
 movement, Phase 07 adds the interactive terminal, and Phase 08 adds five
-progressive debugging questions. Enemies, complete playable levels, and level
+debugging questions. Phase 09 adds randomized puzzle management with Easy,
+Medium, and Hard difficulties. Enemies, complete playable levels, and level
 progression are not implemented yet.

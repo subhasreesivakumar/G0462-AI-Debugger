@@ -1,7 +1,7 @@
 // Switch between the menu's pre-built screens without reloading the page.
 const screens = document.querySelectorAll("[data-screen]");
 const defaultGameLevel = "Level 1 — Beginner Debugging Laboratory";
-const debugQuestions = window.DEBUG_QUESTIONS;
+const puzzleManager = new window.PuzzleManager(window.DEBUG_QUESTIONS);
 const gameState = {
   active: false,
   level: defaultGameLevel,
@@ -11,9 +11,6 @@ const gameState = {
   score: 0,
   terminalCompleted: false,
   terminalOpen: false,
-  currentQuestionIndex: 0,
-  completedQuestionIds: new Set(),
-  showingFinalSummary: false,
 };
 let gameFrameId = 0;
 let previousGameFrameTime = 0;
@@ -62,7 +59,7 @@ document.addEventListener("click", (event) => {
 
   const nextQuestionButton = target.closest("[data-next-question]");
   if (nextQuestionButton) {
-    advanceDebugQuestion();
+    advancePuzzle();
     return;
   }
 
@@ -98,6 +95,19 @@ document.addEventListener("click", (event) => {
     toggleButton.setAttribute("aria-pressed", String(isEnabled));
     toggleButton.querySelector(".toggle-label").textContent = isEnabled ? "ON" : "OFF";
   }
+});
+
+document.addEventListener("change", (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLSelectElement) || target.id !== "puzzle-difficulty") {
+    return;
+  }
+
+  puzzleManager.selectPuzzle({
+    difficulty: target.value,
+    level: getCurrentPuzzleLevel(),
+  });
+  renderPuzzleUI();
 });
 
 // Draw a decorative side-view laboratory behind the menu.
@@ -643,6 +653,7 @@ const questionProgress = document.querySelector("#question-progress");
 const questionProgressFill = document.querySelector("#question-progress-fill");
 const questionPanel = document.querySelector("#debug-question-panel");
 const completionPanel = document.querySelector("#all-bugs-fixed");
+const difficultySelect = document.querySelector("#puzzle-difficulty");
 const questionTitle = document.querySelector("#debug-question-title");
 const questionCode = document.querySelector("#debug-code");
 const questionPrompt = document.querySelector("#debug-terminal-question");
@@ -650,8 +661,12 @@ const answerContainer = document.querySelector("#terminal-answers");
 const terminalFeedback = document.querySelector("#terminal-feedback");
 const terminalExplanation = document.querySelector("#terminal-explanation");
 const nextQuestionButton = document.querySelector("#next-question");
+const puzzlePointsReward = document.querySelector("#puzzle-points-reward");
 const finalScoreDisplay = document.querySelector("#final-score");
 const finalExplanation = document.querySelector("#final-explanation");
+const completionTitle = completionPanel.querySelector("h3");
+const completionFeedback = document.querySelector("#final-feedback");
+const completionMessage = document.querySelector("#puzzle-completion-message");
 const robotWidth = 160;
 const robotHeight = 140;
 const movementSpeed = 280;
@@ -764,57 +779,74 @@ function updateScoreDisplays() {
   });
 }
 
-function renderDebugTerminal() {
-  const question = debugQuestions[gameState.currentQuestionIndex];
-  const questionIsSolved = gameState.completedQuestionIds.has(question.questionId);
-  const completedCount = gameState.completedQuestionIds.size;
+function getCurrentPuzzleLevel() {
+  return gameState.level.startsWith("Level 2") ? "level-2" : "level-1";
+}
 
-  questionNumberDisplay.textContent = String(gameState.currentQuestionIndex + 1);
-  totalQuestionDisplay.textContent = String(debugQuestions.length);
-  questionDifficultyDisplay.textContent = gameState.showingFinalSummary
-    ? "COMPLETE"
-    : question.difficulty.toUpperCase();
-  questionProgress.setAttribute("aria-valuemax", String(debugQuestions.length));
-  questionProgress.setAttribute("aria-valuenow", String(completedCount));
-  questionProgressFill.style.width = `${(completedCount / debugQuestions.length) * 100}%`;
-  questionPanel.hidden = gameState.showingFinalSummary;
-  completionPanel.hidden = !gameState.showingFinalSummary;
+function renderPuzzleUI() {
+  const difficulty = difficultySelect.value;
+  const progress = puzzleManager.getProgress({
+    difficulty,
+    level: getCurrentPuzzleLevel(),
+  });
+  const puzzle = puzzleManager.currentPuzzle;
+  const puzzleIsSolved = puzzleManager.isCurrentPuzzleCompleted();
+  const showCompletion = !puzzle || progress.isComplete;
 
-  if (gameState.showingFinalSummary) {
+  gameState.terminalCompleted = progress.isComplete;
+  questionNumberDisplay.textContent = String(progress.currentPuzzleNumber);
+  totalQuestionDisplay.textContent = String(progress.totalCount);
+  questionDifficultyDisplay.textContent = puzzle ? puzzle.difficulty : difficulty;
+  questionProgress.setAttribute("aria-valuemax", String(Math.max(progress.totalCount, 1)));
+  questionProgress.setAttribute("aria-valuenow", String(progress.completedCount));
+  questionProgressFill.style.width = `${progress.progressPercent}%`;
+  puzzlePointsReward.textContent = puzzle ? String(puzzle.pointsReward) : "0";
+  questionPanel.hidden = showCompletion;
+  completionPanel.hidden = !showCompletion;
+
+  if (showCompletion) {
+    const difficultyName = difficultySelect.options[difficultySelect.selectedIndex].text;
+    completionTitle.textContent = progress.isComplete ? "ALL BUGS FIXED!" : "NO PUZZLES AVAILABLE";
+    completionFeedback.hidden = !puzzle;
+    completionFeedback.textContent = puzzle ? "BUG FIXED!" : "";
+    finalExplanation.hidden = !puzzle;
+    finalExplanation.textContent = puzzle ? puzzle.explanation : "";
+    completionMessage.textContent = progress.isComplete
+      ? `All ${difficultyName.toLowerCase()} puzzles for this level are complete.`
+      : `No ${difficultyName.toLowerCase()} puzzles are available for this level.`;
     finalScoreDisplay.textContent = String(gameState.score);
-    finalExplanation.textContent = debugQuestions[debugQuestions.length - 1].explanation;
     return;
   }
 
-  questionTitle.textContent = question.title;
-  questionCode.textContent = question.code;
-  questionPrompt.textContent = question.prompt;
+  questionTitle.textContent = puzzle.title;
+  questionCode.textContent = puzzle.codeSnippet;
+  questionPrompt.textContent = puzzle.question;
   answerContainer.replaceChildren();
 
-  question.choices.forEach((choice) => {
+  puzzle.choices.forEach((choice) => {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.debugAnswer = choice.id;
     button.textContent = choice.text;
-    button.disabled = questionIsSolved;
+    button.disabled = puzzleIsSolved;
 
-    if (questionIsSolved && choice.id === question.correctAnswer) {
+    if (puzzleIsSolved && choice.id === puzzle.correctAnswer) {
       button.classList.add("is-correct");
     }
 
     answerContainer.append(button);
   });
 
-  terminalFeedback.textContent = questionIsSolved
+  terminalFeedback.textContent = puzzleIsSolved
     ? "BUG FIXED!"
     : "Choose the code change that fixes the error. You can retry incorrect answers.";
-  terminalFeedback.className = questionIsSolved
+  terminalFeedback.className = puzzleIsSolved
     ? "terminal-feedback is-correct"
     : "terminal-feedback";
-  terminalExplanation.textContent = question.explanation;
-  terminalExplanation.hidden = !questionIsSolved;
-  nextQuestionButton.hidden = !questionIsSolved;
-  nextQuestionButton.textContent = "NEXT QUESTION";
+  terminalExplanation.textContent = puzzle.explanation;
+  terminalExplanation.hidden = !puzzleIsSolved;
+  nextQuestionButton.hidden = !puzzleIsSolved;
+  nextQuestionButton.textContent = "NEXT PUZZLE";
 }
 
 function openDebugTerminal() {
@@ -829,18 +861,19 @@ function openDebugTerminal() {
 
   gameState.terminalOpen = true;
   gameState.keys.clear();
-  renderDebugTerminal();
+  puzzleManager.selectPuzzle({
+    difficulty: difficultySelect.value,
+    level: getCurrentPuzzleLevel(),
+  });
+  renderPuzzleUI();
   terminalOverlay.hidden = false;
   updateScoreDisplays();
   updateTerminalPrompt();
 
-  const question = debugQuestions[gameState.currentQuestionIndex];
-  const questionIsSolved = gameState.completedQuestionIds.has(question.questionId);
-  const firstAction = gameState.showingFinalSummary
-    ? terminalOverlay.querySelector("[data-terminal-close]")
-    : questionIsSolved
-      ? nextQuestionButton
-      : answerContainer.querySelector("[data-debug-answer]");
+  const firstAction =
+    answerContainer.querySelector("button:not(:disabled)") ||
+    (!nextQuestionButton.hidden && nextQuestionButton) ||
+    terminalOverlay.querySelector("[data-terminal-close]");
   firstAction?.focus({ preventScroll: true });
 }
 
@@ -857,47 +890,38 @@ function closeDebugTerminal() {
 }
 
 function submitDebugAnswer(answer) {
-  if (!gameState.active || !gameState.terminalOpen || gameState.showingFinalSummary) {
+  if (!gameState.active || !gameState.terminalOpen) {
     return;
   }
 
-  const question = debugQuestions[gameState.currentQuestionIndex];
-  if (gameState.completedQuestionIds.has(question.questionId)) {
+  const result = puzzleManager.checkAnswer(answer);
+  if (result.alreadyCompleted) {
     return;
   }
-
-  if (answer !== question.correctAnswer) {
+  if (!result.isCorrect) {
     terminalFeedback.textContent = "INCORRECT! That answer does not fix this error. Try again.";
     terminalFeedback.className = "terminal-feedback is-incorrect";
     return;
   }
 
-  gameState.completedQuestionIds.add(question.questionId);
-  gameState.score += 100;
-  gameState.terminalCompleted = gameState.completedQuestionIds.size === debugQuestions.length;
-  gameState.showingFinalSummary = gameState.terminalCompleted;
+  gameState.score += result.pointsAwarded;
   updateScoreDisplays();
-  renderDebugTerminal();
+  renderPuzzleUI();
 
-  const nextAction = gameState.showingFinalSummary
+  const nextAction = gameState.terminalCompleted
     ? terminalOverlay.querySelector("[data-terminal-close]")
     : nextQuestionButton;
   nextAction?.focus({ preventScroll: true });
 }
 
-function advanceDebugQuestion() {
-  const question = debugQuestions[gameState.currentQuestionIndex];
+function advancePuzzle() {
+  const nextPuzzle = puzzleManager.selectNextPuzzle();
+  renderPuzzleUI();
 
-  if (
-    !gameState.completedQuestionIds.has(question.questionId) ||
-    gameState.currentQuestionIndex >= debugQuestions.length - 1
-  ) {
-    return;
-  }
-
-  gameState.currentQuestionIndex += 1;
-  renderDebugTerminal();
-  answerContainer.querySelector("[data-debug-answer]")?.focus({ preventScroll: true });
+  const nextAction = nextPuzzle
+    ? answerContainer.querySelector("[data-debug-answer]")
+    : terminalOverlay.querySelector("[data-terminal-close]");
+  nextAction?.focus({ preventScroll: true });
 }
 
 function resizeGameplayCanvas() {
@@ -1038,6 +1062,13 @@ function setGameActive(isActive) {
   previousGameFrameTime = 0;
   updateScoreDisplays();
 
+  if (isActive) {
+    gameState.terminalCompleted = puzzleManager.getProgress({
+      difficulty: difficultySelect.value,
+      level: getCurrentPuzzleLevel(),
+    }).isComplete;
+  }
+
   if (terminalOverlay) {
     terminalOverlay.hidden = true;
   }
@@ -1073,21 +1104,23 @@ const movementKeys = new Set([
 
 window.addEventListener("keydown", (event) => {
   if (gameState.terminalOpen && event.key === "Tab" && terminalOverlay) {
-    const focusableButtons = Array.from(
-      terminalOverlay.querySelectorAll("button:not(:disabled)"),
-    ).filter((button) => !button.closest("[hidden]"));
-    const firstButton = focusableButtons[0];
-    const lastButton = focusableButtons[focusableButtons.length - 1];
+    const focusableElements = Array.from(
+      terminalOverlay.querySelectorAll(
+        "button:not(:disabled), select:not(:disabled), input:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])",
+      ),
+    ).filter((element) => !element.closest("[hidden]"));
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
 
-    if (!focusableButtons.includes(document.activeElement)) {
+    if (!focusableElements.includes(document.activeElement)) {
       event.preventDefault();
-      (event.shiftKey ? lastButton : firstButton)?.focus();
-    } else if (event.shiftKey && document.activeElement === firstButton) {
+      (event.shiftKey ? lastElement : firstElement)?.focus();
+    } else if (event.shiftKey && document.activeElement === firstElement) {
       event.preventDefault();
-      lastButton?.focus();
-    } else if (!event.shiftKey && document.activeElement === lastButton) {
+      lastElement?.focus();
+    } else if (!event.shiftKey && document.activeElement === lastElement) {
       event.preventDefault();
-      firstButton?.focus();
+      firstElement?.focus();
     }
     return;
   }

@@ -186,7 +186,7 @@ experience.
 
 ## 10. Future gameplay features
 
-These remain future features beyond the current five-question terminal prototype:
+These remain future features beyond the current reusable puzzle prototype:
 
 - Expanded laboratory exploration, walking animation, and object collision.
 - More interactive systems and varied puzzle rules.
@@ -197,19 +197,27 @@ These remain future features beyond the current five-question terminal prototype
 - Sound effects, music, and accessibility options.
 - More laboratories, puzzle variations, hints, and difficulty tuning.
 
-## 11. Phase 07–08 debugging prototype
+## 11. Phase 07–09 debugging prototype
 
 The current game screen has one interactive debug terminal near the central
 laboratory door. DebugBot must approach it and press **E** to open the
 interface. Phase 07 introduced the terminal with a single logic question.
-Phase 08 expands it to five beginner JavaScript questions about a bad
-condition, wrong variable value, missing check, comparison operator, and loop
-condition. Each question has three choices and an explanation.
+Phase 08 expanded it to five JavaScript questions about a bad condition,
+wrong variable value, missing check, comparison operator, and loop condition.
+Phase 09 keeps all five, classifies them by difficulty, and adds more puzzles.
 
-Correct answers award 100 points once per question; incorrect answers allow a
-retry. A progress indicator tracks solved questions, and a final message
-appears after all five are complete. The dialog can be closed with its close
-buttons or **Escape**, and DebugBot cannot move while it is open.
+Phase 09 moves the questions into reusable puzzle data and a `PuzzleManager`.
+Puzzles can be grouped by level and category, and are randomly selected from
+the chosen difficulty without repeating completed puzzles during the session.
+Easy, Medium, and Hard pools are available for both current levels.
+The five Phase 08 questions remain in Level 1; new puzzles populate Level 2 and
+the Level 1 Hard pool so puzzle completion stays specific to each lab.
+
+Each puzzle has three choices, an explanation, a difficulty, and a point
+reward. Correct answers award points once; incorrect answers allow a retry.
+The progress bar reflects the selected level and difficulty pool. The dialog
+can be closed with its close buttons or **Escape**, and DebugBot cannot move
+while it is open.
 
 This is a focused interaction prototype, not a complete level. It does not add
 solid-object collision, enemies, or level progression.
@@ -219,5 +227,5 @@ solid-object collision, enemies, or level progression.
 Phase 02 defines the concept and design only. Later phases add the menu,
 laboratory backdrop, DebugBot preview, and a bounded movement test. Actual
 puzzles, enemies, and complete playable levels were not implemented in Phase
-02; the current Phase 08 prototype expands the debugging terminal as described
+02; the current Phase 09 prototype expands the debugging terminal as described
 above.
