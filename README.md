@@ -7,18 +7,18 @@ engine, paid APIs, or external libraries.
 
 The game concept, visual direction, screen layouts, HUD, and two planned levels
 are described in [GAME_DESIGN.md](GAME_DESIGN.md). The current build includes a
-responsive main-menu prototype over a layered, animated 2D laboratory
-background, plus a bounded keyboard movement test using DebugBot. The game
-screen includes a reusable puzzle manager with randomized Easy, Medium, and
-Hard JavaScript challenges, answer explanations, progress tracking, and the
-shared score. The original five Phase 08 questions remain in the puzzle pool.
-Complete playable levels and progression are not implemented.
+responsive main menu over a layered, animated 2D laboratory. Level 1, the
+Beginner Cyber Lab, is playable with DebugBot movement, solid obstacles, three
+repairable terminals, and level completion and restart screens. A reusable
+puzzle manager supplies the existing JavaScript challenges and shared score.
+Level 2 remains a preview and is not fully playable.
 
 ## Project files
 
 - `index.html` — the page structure, menu screens, gameplay HUD, debug-terminal dialog, and linked canvases.
 - `css/style.css` — responsive cyber-tech styling, canvas placement, menu transitions, and terminal interface.
 - `js/main.js` — switches menu screens, animates DebugBot, runs movement, and connects the terminal UI to puzzle management.
+- `js/level-one.js` — defines the Beginner Cyber Lab spawn, terminals, obstacles, and objective.
 - `js/debug-questions.js` — stores the Phase 08 questions and added puzzles, grouped by difficulty, level, and category.
 - `js/puzzle-manager.js` — validates puzzle data, selects random uncompleted puzzles, checks answers, tracks progress, and calculates rewards.
 - `assets/images/` — reserved for image assets in a future phase.
@@ -35,14 +35,15 @@ No installation, external libraries, or paid APIs are required.
 3. To see edits, save the files and refresh the browser tab.
 
 The project can also be hosted with any simple local static web server, but one
-is not required for this menu and debugging prototype.
+is not required to play the current level.
 
 ## Phase boundary
 
 Phase 01 established the project structure, Phase 02 documents the game design,
 Phase 03 adds the menu UI, Phase 04 adds its decorative laboratory background,
-Phase 05 adds DebugBot's character design, Phase 06 adds bounded keyboard
-movement, Phase 07 adds the interactive terminal, and Phase 08 adds five
-debugging questions. Phase 09 adds randomized puzzle management with Easy,
-Medium, and Hard difficulties. Enemies, complete playable levels, and level
-progression are not implemented yet.
+Phase 05 adds DebugBot's character design, Phase 06 adds keyboard movement,
+Phase 07 adds the interactive terminal, and Phase 08 adds five debugging
+questions. Phase 09 adds randomized puzzle management. Phase 10 makes the
+Beginner Cyber Lab playable with three terminals, obstacles, progress, and a
+completion/restart flow. Level 2 gameplay, enemies, and saved progression
+remain future work.

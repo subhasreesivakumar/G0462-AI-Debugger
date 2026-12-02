@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="css/style.css">
     <script src="js/debug-questions.js" defer></script>
     <script src="js/puzzle-manager.js" defer></script>
+    <script src="js/level-one.js" defer></script>
     <script src="js/main.js" defer></script>
   </head>
   <body>
@@ -79,13 +80,13 @@
         <section class="screen sub-screen" data-screen="level-select" aria-labelledby="levels-title" hidden>
           <p class="eyebrow">MISSION ARCHIVE / 02 FILES</p>
           <h2 id="levels-title">SELECT A LABORATORY</h2>
-          <p class="screen-description">Choose a lab preview and solve randomized puzzles at three difficulty levels.</p>
+          <p class="screen-description">Play the beginner lab or preview the advanced laboratory.</p>
           <div class="level-grid">
             <button class="level-card" type="button" data-level="Level 1 — Beginner Debugging Laboratory">
               <span class="level-number">01 <span class="level-status">BEGINNER</span></span>
               <span class="level-name">Debugging Laboratory</span>
               <span class="level-description">Learn to identify basic system errors.</span>
-              <span class="level-action">START LAB PREVIEW <span aria-hidden="true">→</span></span>
+              <span class="level-action">START BEGINNER LAB <span aria-hidden="true">→</span></span>
             </button>
             <button class="level-card level-card-advanced" type="button" data-level="Level 2 — Advanced Cyber Laboratory">
               <span class="level-number">02 <span class="level-status">ADVANCED</span></span>
@@ -106,7 +107,7 @@
             <li><span class="instruction-number">02</span><span><strong>Trace the problem.</strong> Use the clues to work out what needs repair.</span></li>
             <li><span class="instruction-number">03</span><span><strong>Restore the lab.</strong> Solve each system issue to make progress through the facility.</span></li>
           </ol>
-          <p class="info-note">Move DebugBot with the arrow keys or W, A, S, D. Approach the glowing terminal and press E to debug; solve each question to continue.</p>
+          <p class="info-note">Move DebugBot with the arrow keys or W, A, S, D. Find each glowing terminal and press E to debug its code.</p>
           <button class="back-button" type="button" data-screen-target="main-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
         </section>
 
@@ -147,9 +148,9 @@
             height="720"
             tabindex="-1"
             role="img"
-            aria-label="Laboratory game area. Move DebugBot using arrow keys or W, A, S, D. Approach the debug terminal and press E."
+            aria-label="Beginner Cyber Lab. Move DebugBot using arrow keys or W, A, S, D. Find three terminals and press E nearby."
           >
-            Use the arrow keys or W, A, S, D to move DebugBot inside the laboratory. Approach the debug terminal and press E.
+            Use the arrow keys or W, A, S, D to move DebugBot inside the laboratory. Find three terminals and press E nearby.
           </canvas>
           <div class="game-overlay">
             <header class="game-hud">
@@ -160,14 +161,35 @@
               <p class="game-score">SCORE <strong id="debug-score">0</strong></p>
               <button class="game-exit" type="button" data-screen-target="main-menu">EXIT TO MENU</button>
             </header>
+            <section class="level-objective-panel" id="level-one-hud" aria-label="Level objective and terminal progress" hidden>
+              <p class="level-objective-kicker">LEVEL OBJECTIVE</p>
+              <p class="level-objective-copy" id="level-objective-text">Find and fix all 3 corrupted terminals.</p>
+              <div class="level-progress-row">
+                <div
+                  class="level-progress-track"
+                  id="level-terminal-progress"
+                  role="progressbar"
+                  aria-label="Corrupted terminals fixed"
+                  aria-valuemin="0"
+                  aria-valuemax="3"
+                  aria-valuenow="0"
+                >
+                  <span class="level-progress-fill" id="level-terminal-progress-fill"></span>
+                </div>
+                <strong id="level-terminal-progress-count">0 / 3</strong>
+              </div>
+              <p class="level-remaining" id="level-remaining-terminals">3 terminals remaining</p>
+            </section>
             <div class="game-bottom">
               <p id="terminal-prompt" class="terminal-prompt" aria-live="polite" hidden>
-                Press <kbd>E</kbd> to Debug
+                <span id="terminal-prompt-label">Press</span>
+                <kbd id="terminal-prompt-key">E</kbd>
+                <span id="terminal-prompt-action">to Debug</span>
               </p>
               <footer class="game-controls">
                 <div>
                   <p class="game-control-title">MOVE DEBUGBOT</p>
-                  <p class="game-control-copy">Arrow keys / W, A, S, D to move. Reach the terminal, press E, and solve the lab's debugging puzzles.</p>
+                  <p class="game-control-copy" id="game-control-copy">Arrow keys / W, A, S, D to move. Reach the terminal, press E, and solve its debugging puzzle.</p>
                 </div>
                 <div class="key-guide" aria-label="Movement keys: W A S D or arrow keys">
                   <kbd>W</kbd>
@@ -179,6 +201,31 @@
             </div>
           </div>
 
+          <div class="level-intro-overlay" id="level-one-intro" hidden>
+            <section class="level-message-card" role="dialog" aria-modal="true" aria-labelledby="level-one-intro-title">
+              <p class="level-message-kicker">LEVEL 01 / BEGINNER CYBER LAB</p>
+              <h2 id="level-one-intro-title">Restore the lab network</h2>
+              <p id="level-one-introduction"></p>
+              <p class="level-message-objective">Find and fix all 3 corrupted terminals.</p>
+              <p class="level-message-controls">Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys. Press <kbd>E</kbd> near a terminal.</p>
+              <button class="level-action-button" id="begin-level-one" type="button">START LEVEL</button>
+            </section>
+          </div>
+
+          <div class="level-completion-overlay" id="level-one-completion" hidden>
+            <section class="level-message-card level-completion-card" role="dialog" aria-modal="true" aria-labelledby="level-one-completion-title">
+              <p class="level-message-kicker">BEGINNER CYBER LAB / NETWORK RESTORED</p>
+              <h2 id="level-one-completion-title">LEVEL 1 COMPLETE!</h2>
+              <p class="level-completion-progress" id="level-one-completion-progress">3 / 3 terminals fixed</p>
+              <p class="level-earned-score">SCORE EARNED THIS LEVEL <strong id="level-one-earned-score">0</strong></p>
+              <div class="level-completion-actions">
+                <button class="level-action-button" id="restart-level-one" type="button">RESTART LEVEL</button>
+                <button class="level-action-button level-action-secondary" id="continue-level-one" type="button">CONTINUE</button>
+              </div>
+              <p class="level-continue-notice" id="level-two-coming-soon" aria-live="polite" hidden>Level 2 will be available in a future update.</p>
+            </section>
+          </div>
+
           <div class="debug-terminal-overlay" id="debug-terminal-overlay" hidden>
             <section
               class="debug-terminal-dialog"
@@ -188,7 +235,7 @@
             >
               <header class="debug-terminal-header">
                 <div>
-                  <p class="terminal-kicker"><span class="terminal-light"></span> SYSTEM DIAGNOSTICS / NODE 01</p>
+                  <p class="terminal-kicker" id="terminal-kicker"><span class="terminal-light"></span> SYSTEM DIAGNOSTICS / NODE 01</p>
                   <h2 id="debug-terminal-title">DEBUG TERMINAL</h2>
                 </div>
                 <button class="terminal-close" type="button" data-terminal-close aria-label="Close debugging terminal">×</button>
@@ -196,7 +243,7 @@
               <div class="question-progress-header">
                 <p class="question-count">PUZZLE <strong id="question-number">1</strong><span> / </span><strong id="total-question-count">5</strong></p>
                 <span class="question-difficulty" id="question-difficulty">BEGINNER</span>
-                <label class="puzzle-difficulty-control" for="puzzle-difficulty">
+                <label class="puzzle-difficulty-control" id="puzzle-difficulty-control" for="puzzle-difficulty">
                   <span>SELECT DIFFICULTY</span>
                   <select id="puzzle-difficulty">
                     <option value="EASY">Easy</option>
@@ -270,7 +317,7 @@
       </section>
 
       <footer class="bottom-bar">
-        <span><span class="footer-dot"></span> BUILD 00.09 <span class="footer-divider">/</span> PUZZLE MANAGEMENT</span>
+        <span><span class="footer-dot"></span> BUILD 00.10 <span class="footer-divider">/</span> BEGINNER CYBER LAB</span>
         <span>G0462 <span class="footer-divider">•</span> ALL SYSTEMS DIAGNOSTIC</span>
       </footer>
     </main>

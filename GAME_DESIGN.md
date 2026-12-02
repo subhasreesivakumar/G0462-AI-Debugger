@@ -186,25 +186,24 @@ experience.
 
 ## 10. Future gameplay features
 
-These remain future features beyond the current reusable puzzle prototype:
+These remain future features beyond the current playable Level 1:
 
-- Expanded laboratory exploration, walking animation, and object collision.
+- Expanded exploration, walking animation, and more interactive objects.
 - More interactive systems and varied puzzle rules.
 - Environmental switches and limited debugging resources.
 - Level progression and save data.
 - Timer, progress, and attempt tracking.
-- Pause, victory, and game over behavior.
+- Pause, game over, and expanded victory behavior.
 - Sound effects, music, and accessibility options.
 - More laboratories, puzzle variations, hints, and difficulty tuning.
 
-## 11. Phase 07–09 debugging prototype
+## 11. Phase 07–10 debugging prototype
 
-The current game screen has one interactive debug terminal near the central
-laboratory door. DebugBot must approach it and press **E** to open the
-interface. Phase 07 introduced the terminal with a single logic question.
-Phase 08 expanded it to five JavaScript questions about a bad condition,
-wrong variable value, missing check, comparison operator, and loop condition.
-Phase 09 keeps all five, classifies them by difficulty, and adds more puzzles.
+Phase 07 introduced an interactive debug terminal. DebugBot approaches a
+terminal and presses **E** to open its interface. Phase 08 expanded the
+terminal to five JavaScript questions about a bad condition, wrong variable
+value, missing check, comparison operator, and loop condition. Phase 09 keeps
+these questions, adds more puzzles, and introduces reusable puzzle management.
 
 Phase 09 moves the questions into reusable puzzle data and a `PuzzleManager`.
 Puzzles can be grouped by level and category, and are randomly selected from
@@ -219,13 +218,19 @@ The progress bar reflects the selected level and difficulty pool. The dialog
 can be closed with its close buttons or **Escape**, and DebugBot cannot move
 while it is open.
 
-This is a focused interaction prototype, not a complete level. It does not add
-solid-object collision, enemies, or level progression.
+Phase 10 turns Level 1 into the Beginner Cyber Lab. DebugBot starts at a fixed
+spawn point, navigates around solid barriers and crates, and repairs three
+distinct terminals. The HUD tracks the objective and terminals remaining.
+Completing the three easy puzzles completes their corresponding terminals and
+opens a level-results screen with restart and future-level options. The
+terminal introduction pauses movement until the player starts; restarting
+resets terminal and puzzle progress for a fresh run. Level 2 remains a preview.
+Enemies, saved progression, and additional level systems are not implemented.
 
 ## Phase 02 scope
 
 Phase 02 defines the concept and design only. Later phases add the menu,
 laboratory backdrop, DebugBot preview, and a bounded movement test. Actual
 puzzles, enemies, and complete playable levels were not implemented in Phase
-02; the current Phase 09 prototype expands the debugging terminal as described
-above.
+02; Phase 10 adds the first playable level while keeping the advanced lab as a
+preview.

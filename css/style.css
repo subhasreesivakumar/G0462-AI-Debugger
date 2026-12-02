@@ -450,6 +450,70 @@ h1 {
   gap: 12px;
 }
 
+.level-objective-panel {
+  position: absolute;
+  top: clamp(112px, 16vh, 154px);
+  left: clamp(16px, 3vw, 40px);
+  width: min(330px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid rgba(72, 224, 220, 0.3);
+  border-left: 3px solid var(--cyan);
+  background: rgba(7, 14, 26, 0.88);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+}
+
+.level-objective-kicker {
+  margin: 0 0 7px;
+  color: var(--cyan);
+  font-size: 0.59rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.level-objective-copy {
+  margin: 0;
+  color: #e5eef8;
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.level-progress-row {
+  display: flex;
+  margin-top: 11px;
+  align-items: center;
+  gap: 10px;
+}
+
+.level-progress-track {
+  height: 6px;
+  flex: 1;
+  overflow: hidden;
+  background: rgba(99, 125, 159, 0.3);
+}
+
+.level-progress-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--purple));
+  box-shadow: 0 0 10px rgba(72, 224, 220, 0.6);
+  transition: width 180ms ease;
+}
+
+.level-progress-row > strong {
+  color: var(--cyan);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+.level-remaining {
+  margin: 8px 0 0;
+  color: #aab8ca;
+  font-size: 0.65rem;
+}
+
 .terminal-prompt {
   margin: 0;
   padding: 10px 18px;
@@ -873,6 +937,143 @@ h1 {
 .terminal-close-action:hover {
   border-color: var(--purple);
   background: rgba(73, 48, 112, 0.62);
+}
+
+.level-intro-overlay,
+.level-completion-overlay {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  padding: 24px;
+  place-items: center;
+  background: rgba(3, 8, 17, 0.8);
+  backdrop-filter: blur(7px);
+}
+
+.level-completion-overlay {
+  z-index: 6;
+}
+
+.level-message-card {
+  width: min(100%, 560px);
+  padding: clamp(24px, 5vw, 42px);
+  border: 1px solid rgba(72, 164, 232, 0.62);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(116, 72, 191, 0.15), transparent 44%),
+    linear-gradient(145deg, rgba(12, 24, 42, 0.99), rgba(8, 14, 27, 0.99));
+  box-shadow:
+    0 0 0 1px rgba(168, 121, 255, 0.14),
+    0 20px 80px rgba(0, 0, 0, 0.52),
+    0 0 34px rgba(72, 168, 232, 0.12);
+}
+
+.level-message-kicker {
+  margin: 0 0 11px;
+  color: #82bfff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.level-message-card h2 {
+  color: #f0f6ff;
+  font-size: clamp(1.45rem, 5vw, 2.15rem);
+}
+
+.level-message-card > p:not(.level-message-kicker) {
+  color: #b6c4d6;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.level-message-card .level-message-objective {
+  margin-top: 21px;
+  color: #e8fafa;
+  font-weight: 700;
+}
+
+.level-message-controls kbd {
+  display: inline-grid;
+  min-width: 24px;
+  height: 24px;
+  margin: 0 2px;
+  padding: 0 5px;
+  place-items: center;
+  border: 1px solid rgba(72, 224, 220, 0.5);
+  color: var(--cyan);
+  font: inherit;
+  font-size: 0.73rem;
+}
+
+.level-action-button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(72, 224, 220, 0.58);
+  background: linear-gradient(105deg, rgba(22, 111, 121, 0.58), rgba(20, 66, 87, 0.72));
+  color: #f2ffff;
+  cursor: pointer;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.level-action-button:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 20px rgba(72, 224, 220, 0.18);
+}
+
+.level-completion-card {
+  text-align: center;
+}
+
+.level-completion-card h2 {
+  color: var(--green);
+  text-shadow: 0 0 18px rgba(85, 230, 154, 0.24);
+}
+
+.level-message-card .level-completion-progress {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.level-message-card .level-earned-score {
+  margin: 22px 0;
+  color: #aab8ca;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.level-earned-score strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--cyan);
+  font-size: 1.6rem;
+  letter-spacing: 0;
+}
+
+.level-completion-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.level-action-secondary {
+  border-color: rgba(168, 121, 255, 0.55);
+  background: rgba(55, 37, 83, 0.45);
+  color: #e2d5ff;
+}
+
+.level-action-secondary:hover {
+  border-color: var(--purple);
+  box-shadow: 0 0 20px rgba(168, 121, 255, 0.16);
+}
+
+.level-message-card .level-continue-notice {
+  margin-bottom: 0;
+  color: #d3baff;
+  font-size: 0.78rem;
 }
 
 .sub-screen .eyebrow {
@@ -1313,6 +1514,13 @@ h2 {
     font-size: 1rem;
   }
 
+  .level-objective-panel {
+    top: 154px;
+    left: 14px;
+    width: min(330px, calc(100vw - 28px));
+    padding: 11px 13px;
+  }
+
   .game-exit {
     min-height: 36px;
     padding: 0 9px;
@@ -1367,6 +1575,10 @@ h2 {
 
   .level-card {
     min-height: 170px;
+  }
+
+  .level-completion-actions {
+    grid-template-columns: 1fr;
   }
 
   .bottom-bar > span:last-child {

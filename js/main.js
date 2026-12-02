@@ -11,9 +11,14 @@ const gameState = {
   score: 0,
   terminalCompleted: false,
   terminalOpen: false,
+  levelCompleted: false,
+  completedTerminalIds: new Set(),
+  currentTerminalId: null,
+  levelScoreStart: 0,
 };
 let gameFrameId = 0;
 let previousGameFrameTime = 0;
+let redrawGameBackground = () => {};
 
 function showScreen(screenName) {
   let activeScreen;
@@ -37,17 +42,46 @@ function showScreen(screenName) {
 
   const activeLevelHeading = document.querySelector("#active-level-title");
   if (activeLevelHeading) {
-    activeLevelHeading.textContent = gameState.level;
+    activeLevelHeading.textContent = isLevelOneSelected()
+      ? window.LEVEL_ONE_DATA.title
+      : gameState.level;
   }
 
-  setGameActive(screenName === "game");
+  const isLevelOneEntry = screenName === "game" && isLevelOneSelected();
+  setLevelOneInterface(isLevelOneEntry);
+  if (isLevelOneEntry) {
+    prepareLevelOne();
+  }
+  setGameActive(screenName === "game" && !isLevelOneEntry);
+  levelOneIntroOverlay.hidden = !isLevelOneEntry;
+  levelOneCompletionOverlay.hidden = true;
   setDebugBotPreview(screenName === "coming-soon");
+
+  if (isLevelOneEntry) {
+    levelOneIntroduction.textContent = window.LEVEL_ONE_DATA.introduction;
+    beginLevelOneButton.focus({ preventScroll: true });
+  }
 }
 
 document.addEventListener("click", (event) => {
   const target = event.target;
 
   if (!(target instanceof Element)) {
+    return;
+  }
+
+  if (target.closest("#begin-level-one")) {
+    startLevelOne();
+    return;
+  }
+
+  if (target.closest("#restart-level-one")) {
+    restartLevelOne();
+    return;
+  }
+
+  if (target.closest("#continue-level-one")) {
+    levelTwoComingSoon.hidden = false;
     return;
   }
 
@@ -59,7 +93,11 @@ document.addEventListener("click", (event) => {
 
   const nextQuestionButton = target.closest("[data-next-question]");
   if (nextQuestionButton) {
-    advancePuzzle();
+    if (isLevelOneActive()) {
+      closeDebugTerminal();
+    } else {
+      advancePuzzle();
+    }
     return;
   }
 
@@ -401,6 +439,10 @@ if (backgroundCanvas && backgroundContext) {
   }
 
   function drawScene(time, scheduleNextFrame = true) {
+    const sceneTransform = getSceneTransform();
+    sceneScale = sceneTransform.scale;
+    sceneOffsetX = sceneTransform.offsetX;
+    sceneOffsetY = sceneTransform.offsetY;
     backgroundContext.setTransform(1, 0, 0, 1, 0, 0);
     backgroundContext.clearRect(0, 0, backgroundCanvas.width, backgroundCanvas.height);
 
@@ -449,6 +491,7 @@ if (backgroundCanvas && backgroundContext) {
 
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas();
+  redrawGameBackground = () => drawScene(performance.now(), false);
 
   if (!reducedMotion.matches) {
     requestAnimationFrame(drawScene);
@@ -667,10 +710,140 @@ const finalExplanation = document.querySelector("#final-explanation");
 const completionTitle = completionPanel.querySelector("h3");
 const completionFeedback = document.querySelector("#final-feedback");
 const completionMessage = document.querySelector("#puzzle-completion-message");
+const levelOneHud = document.querySelector("#level-one-hud");
+const levelObjectiveText = document.querySelector("#level-objective-text");
+const levelTerminalProgress = document.querySelector("#level-terminal-progress");
+const levelTerminalProgressFill = document.querySelector("#level-terminal-progress-fill");
+const levelTerminalProgressCount = document.querySelector("#level-terminal-progress-count");
+const levelRemainingTerminals = document.querySelector("#level-remaining-terminals");
+const levelOneIntroOverlay = document.querySelector("#level-one-intro");
+const levelOneIntroduction = document.querySelector("#level-one-introduction");
+const beginLevelOneButton = document.querySelector("#begin-level-one");
+const levelOneCompletionOverlay = document.querySelector("#level-one-completion");
+const levelOneCompletionProgress = document.querySelector("#level-one-completion-progress");
+const levelOneEarnedScore = document.querySelector("#level-one-earned-score");
+const levelTwoComingSoon = document.querySelector("#level-two-coming-soon");
+const difficultyControl = document.querySelector("#puzzle-difficulty-control");
+const gameControlCopy = document.querySelector("#game-control-copy");
+const terminalKicker = document.querySelector("#terminal-kicker");
+const terminalTitle = document.querySelector("#debug-terminal-title");
+const terminalPromptLabel = document.querySelector("#terminal-prompt-label");
+const terminalPromptKey = document.querySelector("#terminal-prompt-key");
+const terminalPromptAction = document.querySelector("#terminal-prompt-action");
 const robotWidth = 160;
 const robotHeight = 140;
 const movementSpeed = 280;
 let gameplayPixelRatio = 1;
+
+function isLevelOneSelected() {
+  return gameState.level.startsWith("Level 1");
+}
+
+function isLevelOneActive() {
+  return gameState.active && isLevelOneSelected();
+}
+
+function setLevelOneInterface(isVisible) {
+  if (levelOneHud) {
+    levelOneHud.hidden = !isVisible;
+  }
+  if (difficultyControl) {
+    difficultyControl.hidden = isVisible;
+  }
+  if (difficultySelect) {
+    difficultySelect.disabled = isVisible;
+  }
+  if (gameControlCopy) {
+    gameControlCopy.textContent = isVisible
+      ? "Arrow keys / W, A, S, D to move. Find all three terminals, press E, and repair the corrupted code."
+      : "Arrow keys / W, A, S, D to move. Reach the terminal, press E, and solve its debugging puzzle.";
+  }
+  if (gameplayCanvas) {
+    gameplayCanvas.setAttribute(
+      "aria-label",
+      isVisible
+        ? "Beginner Cyber Lab. Move DebugBot using arrow keys or W, A, S, D. Find three terminals and press E nearby."
+        : "Laboratory preview. Move DebugBot using arrow keys or W, A, S, D. Approach the debug terminal and press E.",
+    );
+    gameplayCanvas.textContent = isVisible
+      ? "Move DebugBot using the arrow keys or W, A, S, D. Find three terminals and press E nearby."
+      : "Move DebugBot using the arrow keys or W, A, S, D. Approach the debug terminal and press E.";
+  }
+
+  if (isVisible) {
+    levelObjectiveText.textContent = window.LEVEL_ONE_DATA.objective;
+    difficultySelect.value = window.LEVEL_ONE_DATA.puzzleDifficulty;
+    updateLevelOneProgress();
+  }
+}
+
+function prepareLevelOne() {
+  gameState.completedTerminalIds.clear();
+  gameState.currentTerminalId = null;
+  gameState.levelCompleted = false;
+  gameState.terminalCompleted = false;
+  gameState.levelScoreStart = gameState.score;
+  puzzleManager.resetProgress();
+  terminalOverlay.hidden = true;
+  levelOneCompletionOverlay.hidden = true;
+  levelTwoComingSoon.hidden = true;
+  updateScoreDisplays();
+  updateLevelOneProgress();
+}
+
+function startLevelOne() {
+  if (!isLevelOneSelected()) {
+    return;
+  }
+
+  levelOneIntroOverlay.hidden = true;
+  setGameActive(true);
+  gameplayCanvas?.focus({ preventScroll: true });
+}
+
+function restartLevelOne() {
+  if (!isLevelOneSelected()) {
+    return;
+  }
+
+  prepareLevelOne();
+  levelOneIntroOverlay.hidden = true;
+  setGameActive(true);
+  gameplayCanvas?.focus({ preventScroll: true });
+}
+
+function completeLevelOne() {
+  const total = window.LEVEL_ONE_DATA.terminals.length;
+  if (!isLevelOneActive() || gameState.completedTerminalIds.size !== total) {
+    return;
+  }
+
+  gameState.levelCompleted = true;
+  gameState.keys.clear();
+  levelOneCompletionProgress.textContent = `${total} / ${total} terminals fixed`;
+  levelOneEarnedScore.textContent = String(gameState.score - gameState.levelScoreStart);
+  levelOneCompletionOverlay.hidden = false;
+  levelTwoComingSoon.hidden = true;
+  updateTerminalPrompt();
+  levelOneCompletionOverlay.querySelector("#restart-level-one").focus({ preventScroll: true });
+}
+
+function updateLevelOneProgress() {
+  if (!levelTerminalProgress) {
+    return;
+  }
+
+  const total = window.LEVEL_ONE_DATA.terminals.length;
+  const completed = gameState.completedTerminalIds.size;
+  const remaining = Math.max(0, total - completed);
+  levelTerminalProgress.setAttribute("aria-valuemax", String(total));
+  levelTerminalProgress.setAttribute("aria-valuenow", String(completed));
+  levelTerminalProgressFill.style.width = `${total ? (completed / total) * 100 : 0}%`;
+  levelTerminalProgressCount.textContent = `${completed} / ${total}`;
+  levelRemainingTerminals.textContent = remaining === 1
+    ? "1 terminal remaining"
+    : `${remaining} terminals remaining`;
+}
 
 // This console is placed beside the central lab door in the same scene coordinates as DebugBot.
 const debugTerminalPosition = {
@@ -683,9 +856,8 @@ const debugTerminalPosition = {
   interactionRadius: 110,
 };
 
-function drawDebugTerminal(context, timestamp) {
-  const { x, y, width, height } = debugTerminalPosition;
-  const completed = gameState.terminalCompleted;
+function drawDebugTerminal(context, timestamp, terminal = debugTerminalPosition, completed = gameState.terminalCompleted, highlighted = false) {
+  const { x, y, width, height } = terminal;
   const accent = completed ? "#55e69a" : "#48e0dc";
   const pulse = 0.65 + Math.sin(timestamp / 380) * 0.2;
   const screenX = x + 10;
@@ -700,6 +872,11 @@ function drawDebugTerminal(context, timestamp) {
   context.lineWidth = 2;
   context.strokeRect(x + 1, y + 1, width - 2, height - 10);
   context.shadowBlur = 0;
+  if (highlighted && !completed) {
+    context.strokeStyle = "rgba(72, 224, 220, 0.7)";
+    context.lineWidth = 2;
+    context.strokeRect(x - 5, y - 5, width + 10, height);
+  }
 
   // The screen, controls, and stand make this interaction point visible in the lab.
   context.fillStyle = "#07111e";
@@ -709,7 +886,7 @@ function drawDebugTerminal(context, timestamp) {
   context.strokeRect(screenX + 1, screenY + 1, width - 22, 74);
   context.fillStyle = completed ? "#55e69a" : "#9bcfff";
   context.font = "bold 8px Consolas, monospace";
-  context.fillText(completed ? "ALL BUGS FIXED" : "DEBUG NODE", screenX + 7, screenY + 13);
+  context.fillText(completed ? "NODE RESTORED" : terminal.label || "DEBUG NODE", screenX + 7, screenY + 13);
 
   context.fillStyle = "rgba(72, 224, 220, 0.75)";
   context.fillRect(screenX + 8, screenY + 22, 38, 2);
@@ -750,7 +927,36 @@ function drawDebugTerminal(context, timestamp) {
   context.restore();
 }
 
+function getNearbyLevelOneTerminal() {
+  if (!isLevelOneActive()) {
+    return null;
+  }
+
+  const playerCenterX = gameState.x + robotWidth / 2;
+  const playerCenterY = gameState.y + robotHeight / 2;
+  const radius = window.LEVEL_ONE_DATA.interactionRadius;
+  let closestTerminal = null;
+  let closestDistance = radius;
+
+  window.LEVEL_ONE_DATA.terminals.forEach((terminal) => {
+    const distance = Math.hypot(
+      playerCenterX - (terminal.x + terminal.width / 2),
+      playerCenterY - (terminal.y + terminal.height / 2),
+    );
+    if (distance <= closestDistance) {
+      closestTerminal = terminal;
+      closestDistance = distance;
+    }
+  });
+
+  return closestTerminal;
+}
+
 function isPlayerNearDebugTerminal() {
+  if (isLevelOneActive()) {
+    return getNearbyLevelOneTerminal() !== null;
+  }
+
   const playerCenterX = gameState.x + robotWidth / 2;
   const playerCenterY = gameState.y + robotHeight / 2;
   const distance = Math.hypot(
@@ -766,11 +972,30 @@ function updateTerminalPrompt() {
     return;
   }
 
-  terminalPrompt.hidden = !(
-    gameState.active &&
+  const nearbyTerminal = isLevelOneActive()
+    ? getNearbyLevelOneTerminal()
+    : isPlayerNearDebugTerminal()
+      ? debugTerminalPosition
+      : null;
+  const shouldShowPrompt = gameState.active &&
     !gameState.terminalOpen &&
-    isPlayerNearDebugTerminal()
-  );
+    !gameState.levelCompleted &&
+    nearbyTerminal;
+
+  terminalPrompt.hidden = !shouldShowPrompt;
+  if (isLevelOneActive()) {
+    const completed = nearbyTerminal &&
+      gameState.completedTerminalIds.has(nearbyTerminal.id);
+    terminalPromptLabel.textContent = completed
+      ? `${nearbyTerminal.label} RESTORED`
+      : "Press";
+    terminalPromptKey.hidden = Boolean(completed);
+    terminalPromptAction.hidden = Boolean(completed);
+  } else {
+    terminalPromptLabel.textContent = "Press";
+    terminalPromptKey.hidden = false;
+    terminalPromptAction.hidden = false;
+  }
 }
 
 function updateScoreDisplays() {
@@ -793,7 +1018,9 @@ function renderPuzzleUI() {
   const puzzleIsSolved = puzzleManager.isCurrentPuzzleCompleted();
   const showCompletion = !puzzle || progress.isComplete;
 
-  gameState.terminalCompleted = progress.isComplete;
+  gameState.terminalCompleted = isLevelOneActive()
+    ? gameState.completedTerminalIds.size === window.LEVEL_ONE_DATA.terminals.length
+    : progress.isComplete;
   questionNumberDisplay.textContent = String(progress.currentPuzzleNumber);
   totalQuestionDisplay.textContent = String(progress.totalCount);
   questionDifficultyDisplay.textContent = puzzle ? puzzle.difficulty : difficulty;
@@ -846,25 +1073,62 @@ function renderPuzzleUI() {
   terminalExplanation.textContent = puzzle.explanation;
   terminalExplanation.hidden = !puzzleIsSolved;
   nextQuestionButton.hidden = !puzzleIsSolved;
-  nextQuestionButton.textContent = "NEXT PUZZLE";
+  nextQuestionButton.textContent = isLevelOneActive()
+    ? "RETURN TO LAB"
+    : "NEXT PUZZLE";
 }
 
 function openDebugTerminal() {
   if (
     !gameState.active ||
     gameState.terminalOpen ||
+    gameState.levelCompleted ||
     !isPlayerNearDebugTerminal() ||
     !terminalOverlay
   ) {
     return;
   }
 
+  if (isLevelOneActive()) {
+    const terminal = getNearbyLevelOneTerminal();
+    if (!terminal || gameState.completedTerminalIds.has(terminal.id)) {
+      return;
+    }
+
+    gameState.currentTerminalId = terminal.id;
+  }
+
   gameState.terminalOpen = true;
   gameState.keys.clear();
-  puzzleManager.selectPuzzle({
-    difficulty: difficultySelect.value,
-    level: getCurrentPuzzleLevel(),
-  });
+  if (
+    !puzzleManager.currentPuzzle ||
+    puzzleManager.isCurrentPuzzleCompleted() ||
+    !isLevelOneActive()
+  ) {
+    puzzleManager.selectPuzzle({
+      difficulty: difficultySelect.value,
+      level: getCurrentPuzzleLevel(),
+      forceNew: isLevelOneActive(),
+    });
+  }
+  if (isLevelOneActive()) {
+    const terminal = window.LEVEL_ONE_DATA.terminals.find(
+      (item) => item.id === gameState.currentTerminalId,
+    );
+    terminalTitle.textContent = `${terminal.label} DEBUG TERMINAL`;
+    const terminalLight = terminalKicker.querySelector(".terminal-light");
+    terminalKicker.replaceChildren(
+      terminalLight,
+      document.createTextNode(` SYSTEM DIAGNOSTICS / ${terminal.label}`),
+    );
+  } else {
+    terminalTitle.textContent = "DEBUG TERMINAL";
+    const terminalLight = terminalKicker.querySelector(".terminal-light");
+    terminalKicker.replaceChildren(
+      terminalLight,
+      document.createTextNode(" SYSTEM DIAGNOSTICS / NODE 01"),
+    );
+  }
   renderPuzzleUI();
   terminalOverlay.hidden = false;
   updateScoreDisplays();
@@ -887,6 +1151,13 @@ function closeDebugTerminal() {
   terminalOverlay.hidden = true;
   updateTerminalPrompt();
   gameplayCanvas?.focus({ preventScroll: true });
+
+  if (
+    isLevelOneActive() &&
+    gameState.completedTerminalIds.size === window.LEVEL_ONE_DATA.terminals.length
+  ) {
+    completeLevelOne();
+  }
 }
 
 function submitDebugAnswer(answer) {
@@ -905,6 +1176,10 @@ function submitDebugAnswer(answer) {
   }
 
   gameState.score += result.pointsAwarded;
+  if (isLevelOneActive() && gameState.currentTerminalId) {
+    gameState.completedTerminalIds.add(gameState.currentTerminalId);
+    updateLevelOneProgress();
+  }
   updateScoreDisplays();
   renderPuzzleUI();
 
@@ -937,13 +1212,78 @@ function resizeGameplayCanvas() {
     const bounds = getPlayerBounds();
     gameState.x = Math.max(bounds.minX, Math.min(bounds.maxX, gameState.x));
     gameState.y = Math.max(bounds.minY, Math.min(bounds.maxY, gameState.y));
+    if (isLevelOneActive() && collidesWithLevelOneObstacle(gameState.x, gameState.y)) {
+      gameState.x = window.LEVEL_ONE_DATA.startPosition.x;
+      gameState.y = window.LEVEL_ONE_DATA.startPosition.y;
+    }
   }
 
   updateTerminalPrompt();
   drawPlayer();
 }
 
-function drawPlayer() {
+function drawLevelOneEnvironment(context) {
+  context.save();
+
+  context.strokeStyle = "rgba(72, 224, 220, 0.18)";
+  context.lineWidth = 2;
+  for (let x = 56; x < sceneWidth; x += 96) {
+    context.beginPath();
+    context.moveTo(x, 574);
+    context.lineTo(x + 24, 574);
+    context.stroke();
+  }
+
+  window.LEVEL_ONE_DATA.obstacles.forEach((obstacle, index) => {
+    const isWall = obstacle.label === "WALL";
+    const gradient = context.createLinearGradient(
+      obstacle.x,
+      obstacle.y,
+      obstacle.x,
+      obstacle.y + obstacle.height,
+    );
+    gradient.addColorStop(0, isWall ? "#26374d" : "#26344a");
+    gradient.addColorStop(1, isWall ? "#111e31" : "#111a2a");
+
+    context.shadowColor = index % 2 === 0 ? "#48e0dc" : "#a879ff";
+    context.shadowBlur = 10;
+    context.fillStyle = gradient;
+    context.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+    context.shadowBlur = 0;
+    context.strokeStyle = index % 2 === 0
+      ? "rgba(72, 224, 220, 0.7)"
+      : "rgba(168, 121, 255, 0.7)";
+    context.lineWidth = 2;
+    context.strokeRect(obstacle.x + 1, obstacle.y + 1, obstacle.width - 2, obstacle.height - 2);
+
+    if (!isWall) {
+      context.fillStyle = "rgba(168, 121, 255, 0.3)";
+      for (let stripe = 0; stripe < 4; stripe += 1) {
+        context.fillRect(
+          obstacle.x + 12 + stripe * 24,
+          obstacle.y + obstacle.height - 12,
+          13,
+          4,
+        );
+      }
+    }
+    context.fillStyle = "#b5c5d8";
+    context.font = "bold 8px Consolas, monospace";
+    context.fillText(obstacle.label, obstacle.x + 8, obstacle.y + 17);
+  });
+
+  context.restore();
+}
+
+function drawLevelOneTerminals(context, timestamp) {
+  const nearbyTerminal = getNearbyLevelOneTerminal();
+  window.LEVEL_ONE_DATA.terminals.forEach((terminal) => {
+    const completed = gameState.completedTerminalIds.has(terminal.id);
+    drawDebugTerminal(context, timestamp, terminal, completed, terminal === nearbyTerminal);
+  });
+}
+
+function drawPlayer(timestamp = performance.now()) {
   if (!gameplayCanvas || !gameplayContext) {
     return;
   }
@@ -964,7 +1304,12 @@ function drawPlayer() {
     offsetX * gameplayPixelRatio,
     offsetY * gameplayPixelRatio,
   );
-  drawDebugTerminal(gameplayContext, performance.now());
+  if (isLevelOneActive()) {
+    drawLevelOneEnvironment(gameplayContext);
+    drawLevelOneTerminals(gameplayContext, timestamp);
+  } else {
+    drawDebugTerminal(gameplayContext, timestamp);
+  }
   gameplayContext.drawImage(
     debugBotCanvas,
     gameState.x,
@@ -980,15 +1325,37 @@ function getSceneTransform() {
     window.innerWidth / sceneWidth,
     window.innerHeight / sceneHeight,
   );
+  let offsetX = (window.innerWidth - sceneWidth * scale) / 2;
+  const visibleWorldWidth = window.innerWidth / scale;
+
+  // On narrow screens, follow DebugBot through the wide Level 1 room.
+  if (isLevelOneActive() && visibleWorldWidth < sceneWidth) {
+    const playerCenterX = gameState.x + robotWidth / 2;
+    const cameraLeft = Math.max(
+      0,
+      Math.min(sceneWidth - visibleWorldWidth, playerCenterX - visibleWorldWidth / 2),
+    );
+    offsetX = -cameraLeft * scale;
+  }
+
   return {
     scale,
-    offsetX: (window.innerWidth - sceneWidth * scale) / 2,
+    offsetX,
     offsetY: (window.innerHeight - sceneHeight * scale) / 2,
   };
 }
 
 // Convert the visible canvas edges back into the laboratory's logical units.
 function getPlayerBounds() {
+  if (isLevelOneSelected()) {
+    return {
+      minX: 0,
+      minY: 0,
+      maxX: sceneWidth - robotWidth,
+      maxY: sceneHeight - robotHeight,
+    };
+  }
+
   const { scale, offsetX, offsetY } = getSceneTransform();
   const minX = Math.max(0, -offsetX / scale);
   const minY = Math.max(0, -offsetY / scale);
@@ -1007,8 +1374,20 @@ function getPlayerBounds() {
   };
 }
 
+function collidesWithLevelOneObstacle(playerX, playerY) {
+  const playerRight = playerX + robotWidth;
+  const playerBottom = playerY + robotHeight;
+
+  return window.LEVEL_ONE_DATA.obstacles.some((obstacle) => (
+    playerX < obstacle.x + obstacle.width &&
+    playerRight > obstacle.x &&
+    playerY < obstacle.y + obstacle.height &&
+    playerBottom > obstacle.y
+  ));
+}
+
 function updatePlayer(deltaSeconds) {
-  if (!gameState.active || gameState.terminalOpen) {
+  if (!gameState.active || gameState.terminalOpen || gameState.levelCompleted) {
     return;
   }
 
@@ -1027,13 +1406,22 @@ function updatePlayer(deltaSeconds) {
     vertical /= length;
   }
 
-  gameState.x += horizontal * movementSpeed * deltaSeconds;
-  gameState.y += vertical * movementSpeed * deltaSeconds;
-
-  // Clamp the whole sprite inside the portion of the scene visible in this viewport.
   const bounds = getPlayerBounds();
-  gameState.x = Math.max(bounds.minX, Math.min(bounds.maxX, gameState.x));
-  gameState.y = Math.max(bounds.minY, Math.min(bounds.maxY, gameState.y));
+  const nextX = Math.max(
+    bounds.minX,
+    Math.min(bounds.maxX, gameState.x + horizontal * movementSpeed * deltaSeconds),
+  );
+  const nextY = Math.max(
+    bounds.minY,
+    Math.min(bounds.maxY, gameState.y + vertical * movementSpeed * deltaSeconds),
+  );
+
+  if (!isLevelOneActive() || !collidesWithLevelOneObstacle(nextX, gameState.y)) {
+    gameState.x = nextX;
+  }
+  if (!isLevelOneActive() || !collidesWithLevelOneObstacle(gameState.x, nextY)) {
+    gameState.y = nextY;
+  }
 }
 
 function runGameFrame(timestamp) {
@@ -1049,24 +1437,30 @@ function runGameFrame(timestamp) {
 
   updatePlayer(deltaSeconds);
   drawDebugBot(timestamp);
+  if (reducedMotion.matches && isLevelOneActive()) {
+    redrawGameBackground();
+  }
   updateTerminalPrompt();
-  drawPlayer();
+  drawPlayer(timestamp);
   gameFrameId = requestAnimationFrame(runGameFrame);
 }
 
 function setGameActive(isActive) {
   gameState.active = isActive;
   gameState.terminalOpen = false;
+  gameState.levelCompleted = false;
   document.body.classList.toggle("game-active", isActive);
   gameState.keys.clear();
   previousGameFrameTime = 0;
   updateScoreDisplays();
 
   if (isActive) {
-    gameState.terminalCompleted = puzzleManager.getProgress({
-      difficulty: difficultySelect.value,
-      level: getCurrentPuzzleLevel(),
-    }).isComplete;
+    gameState.terminalCompleted = isLevelOneSelected()
+      ? gameState.completedTerminalIds.size === window.LEVEL_ONE_DATA.terminals.length
+      : puzzleManager.getProgress({
+        difficulty: difficultySelect.value,
+        level: getCurrentPuzzleLevel(),
+      }).isComplete;
   }
 
   if (terminalOverlay) {
@@ -1080,8 +1474,13 @@ function setGameActive(isActive) {
   }
 
   const bounds = getPlayerBounds();
-  gameState.x = (bounds.minX + bounds.maxX) / 2;
-  gameState.y = Math.max(bounds.minY, Math.min(bounds.maxY, sceneHeight - robotHeight - 140));
+  if (isLevelOneSelected()) {
+    gameState.x = window.LEVEL_ONE_DATA.startPosition.x;
+    gameState.y = window.LEVEL_ONE_DATA.startPosition.y;
+  } else {
+    gameState.x = (bounds.minX + bounds.maxX) / 2;
+    gameState.y = Math.max(bounds.minY, Math.min(bounds.maxY, sceneHeight - robotHeight - 140));
+  }
   drawDebugBot(0);
   updateTerminalPrompt();
   resizeGameplayCanvas();
@@ -1102,26 +1501,38 @@ const movementKeys = new Set([
   "KeyD",
 ]);
 
-window.addEventListener("keydown", (event) => {
-  if (gameState.terminalOpen && event.key === "Tab" && terminalOverlay) {
-    const focusableElements = Array.from(
-      terminalOverlay.querySelectorAll(
-        "button:not(:disabled), select:not(:disabled), input:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])",
-      ),
-    ).filter((element) => !element.closest("[hidden]"));
-    const firstElement = focusableElements[0];
-    const lastElement = focusableElements[focusableElements.length - 1];
+function trapFocusWithin(container, event) {
+  const focusableElements = Array.from(
+    container.querySelectorAll(
+      "button:not(:disabled), select:not(:disabled), input:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])",
+    ),
+  ).filter((element) => !element.closest("[hidden]"));
+  const firstElement = focusableElements[0];
+  const lastElement = focusableElements[focusableElements.length - 1];
 
-    if (!focusableElements.includes(document.activeElement)) {
-      event.preventDefault();
-      (event.shiftKey ? lastElement : firstElement)?.focus();
-    } else if (event.shiftKey && document.activeElement === firstElement) {
-      event.preventDefault();
-      lastElement?.focus();
-    } else if (!event.shiftKey && document.activeElement === lastElement) {
-      event.preventDefault();
-      firstElement?.focus();
-    }
+  if (!focusableElements.includes(document.activeElement)) {
+    event.preventDefault();
+    (event.shiftKey ? lastElement : firstElement)?.focus();
+  } else if (event.shiftKey && document.activeElement === firstElement) {
+    event.preventDefault();
+    lastElement?.focus();
+  } else if (!event.shiftKey && document.activeElement === lastElement) {
+    event.preventDefault();
+    firstElement?.focus();
+  }
+}
+
+window.addEventListener("keydown", (event) => {
+  const activeDialog = gameState.terminalOpen
+    ? terminalOverlay
+    : !levelOneIntroOverlay.hidden
+      ? levelOneIntroOverlay
+      : !levelOneCompletionOverlay.hidden
+        ? levelOneCompletionOverlay
+        : null;
+
+  if (event.key === "Tab" && activeDialog) {
+    trapFocusWithin(activeDialog, event);
     return;
   }
 
@@ -1132,6 +1543,10 @@ window.addEventListener("keydown", (event) => {
   }
 
   if (!gameState.active) {
+    return;
+  }
+
+  if (gameState.levelCompleted) {
     return;
   }
 
