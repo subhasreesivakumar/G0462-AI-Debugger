@@ -177,10 +177,11 @@ information without covering the puzzles.
 | HUD item | What it tells the player |
 | --- | --- |
 | Score | Points earned for progress, correct solutions, or other rewards defined during balancing. |
-| Timer | Time spent in the current level, if timed play is enabled. |
+| Timer | A ten-minute countdown for each active level; it pauses with gameplay and ends the run at zero. |
 | Current level | The level number and laboratory name. |
-| Debugging progress | How many system errors have been resolved and how many remain. |
-| Remaining attempts | The retries or debugging resources still available in the current level. |
+| Debugging progress | Level 1 terminals fixed; Level 2 switches activated and puzzles solved, shown as a percentage. |
+| Health / energy | Level 2's existing energy value, which is depleted by hazards and incorrect answers. Level 1 has no health system. |
+| Remaining attempts | Level 1 is unlimited; Level 2 shows the five-attempt resource count. |
 
 Use text and simple icons alongside the palette colors. Make the timer optional
 or non-pressuring unless testing shows that a time limit improves the intended
@@ -194,8 +195,7 @@ These remain future features beyond the current Level 1 and Level 2 prototypes:
 - More interactive systems and varied puzzle rules.
 - Further resource tuning and balancing.
 - Persistent level progression and saved progress.
-- Additional timers and expanded results for future levels.
-- Pause and victory behavior for Level 2.
+- Victory behavior for Level 2.
 - Music and additional accessibility options.
 - More laboratories, puzzle variations, hints, and difficulty tuning.
 
@@ -291,6 +291,20 @@ answers, system switches, doors, low and critical energy, energy restoration,
 hazard damage, Level 1 completion, and game over. The Settings screen can turn
 effects off or adjust their shared volume. Both preferences are saved in the
 browser using local storage. Music is not included.
+
+## 16. Phase 17 HUD
+
+The in-game HUD shows the live score, current level, and a ten-minute countdown.
+The countdown only advances during active gameplay; pausing freezes player
+movement, hazards, doors, and the timer. Reaching zero ends the run and offers
+retry or return to the main menu.
+
+The progress percentage reflects repaired terminals in Level 1. In Level 2 it
+combines the four system switches with completed puzzles for the selected
+difficulty. Level 2's existing energy meter is presented as player
+integrity/energy and continues to use the Phase 14 resource logic. Level 1 has
+no health resource, so its HUD clearly shows unlimited debugging attempts and
+does not display a fabricated health bar.
 
 ## Phase 02 scope
 

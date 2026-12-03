@@ -401,6 +401,16 @@ h1 {
   flex: 1 1 220px;
 }
 
+.level-indicator {
+  margin-left: 7px;
+  padding: 3px 6px;
+  border: 1px solid rgba(168, 121, 255, 0.48);
+  color: #c8a9ff;
+  font-size: 0.56rem;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
 .game-score {
   display: flex;
   margin: 0 2px 0 auto;
@@ -436,6 +446,12 @@ h1 {
   font-variant-numeric: tabular-nums;
 }
 
+.game-timer.is-time-low strong {
+  color: #ffad47;
+  text-shadow: 0 0 11px rgba(255, 173, 71, 0.45);
+  animation: criticalEnergyPulse 900ms ease-in-out infinite alternate;
+}
+
 .game-exit {
   flex: 0 0 auto;
   min-height: 40px;
@@ -455,6 +471,18 @@ h1 {
   background: rgba(24, 82, 91, 0.85);
 }
 
+.game-pause {
+  border-color: rgba(168, 121, 255, 0.58);
+  background: rgba(52, 35, 83, 0.72);
+  color: #e9ddff;
+}
+
+.game-pause:hover,
+.game-pause[aria-pressed="true"] {
+  border-color: var(--purple);
+  background: rgba(76, 48, 119, 0.86);
+}
+
 .game-controls {
   width: 100%;
   padding: 13px 17px;
@@ -471,8 +499,9 @@ h1 {
 .level-objective-panel {
   position: absolute;
   top: clamp(112px, 16vh, 154px);
-  left: clamp(16px, 3vw, 40px);
+  left: 50%;
   width: min(330px, calc(100vw - 32px));
+  transform: translateX(-50%);
   padding: 14px 16px;
   border: 1px solid rgba(72, 224, 220, 0.3);
   border-left: 3px solid var(--cyan);
@@ -526,10 +555,40 @@ h1 {
   letter-spacing: 0.08em;
 }
 
+.level-progress-percent {
+  min-width: 36px;
+  color: #d7ceff;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.level-progress-count {
+  color: #aab8ca;
+  font-size: 0.64rem;
+  white-space: nowrap;
+}
+
 .level-remaining {
   margin: 8px 0 0;
   color: #aab8ca;
   font-size: 0.65rem;
+}
+
+.level-one-attempts {
+  margin: 8px 0 0;
+  color: #aab8ca;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.level-one-attempts strong {
+  margin-left: 5px;
+  color: #e8fafa;
+}
+
+.game-overlay.is-level-two .level-one-attempts {
+  display: none;
 }
 
 .terminal-prompt {
@@ -688,6 +747,48 @@ h1 {
   to {
     opacity: 0.62;
   }
+}
+
+.pause-overlay {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: grid;
+  padding: 24px;
+  place-items: center;
+  background: rgba(3, 8, 17, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.pause-card {
+  width: min(100%, 440px);
+  padding: clamp(24px, 5vw, 38px);
+  border: 1px solid rgba(168, 121, 255, 0.72);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(116, 72, 191, 0.18), transparent 46%),
+    linear-gradient(145deg, rgba(12, 24, 42, 0.99), rgba(8, 14, 27, 0.99));
+  box-shadow: 0 0 0 1px rgba(72, 224, 220, 0.14), 0 20px 80px rgba(0, 0, 0, 0.52);
+  text-align: center;
+}
+
+.pause-card h2 {
+  margin: 0 0 12px;
+  color: #e8ddff;
+  font-size: clamp(1.45rem, 5vw, 2rem);
+}
+
+.pause-card > p:not(.level-message-kicker) {
+  margin: 0 0 22px;
+  color: #aab8ca;
+}
+
+.pause-card .level-action-button {
+  width: 100%;
+}
+
+.timer-expired-card {
+  align-self: center;
+  margin: auto;
 }
 
 .level-two-systems-panel {
@@ -1984,8 +2085,8 @@ h2 {
 
   .game-hud,
   .game-controls {
-    gap: 12px;
-    padding: 12px;
+    gap: 8px;
+    padding: 8px;
   }
 
   .game-hud {
@@ -1997,7 +2098,21 @@ h2 {
   }
 
   .game-score {
+    gap: 5px;
+    font-size: 0.53rem;
+  }
+
+  .game-score {
     margin-left: 0;
+  }
+
+  .game-timer {
+    gap: 4px;
+    font-size: 0.53rem;
+  }
+
+  .game-timer strong {
+    font-size: 0.92rem;
   }
 
   .game-hud h2 {
@@ -2006,22 +2121,65 @@ h2 {
   }
 
   .level-objective-panel {
-    top: 154px;
+    top: 278px;
     left: 14px;
     width: min(330px, calc(100vw - 28px));
-    padding: 11px 13px;
+    padding: 8px 10px;
+    transform: none;
+  }
+
+  .level-objective-copy {
+    font-size: 0.7rem;
+  }
+
+  .level-progress-row {
+    margin-top: 7px;
+    gap: 6px;
+  }
+
+  .level-remaining,
+  .level-one-attempts {
+    margin-top: 5px;
   }
 
   .level-two-systems-panel {
-    top: 286px;
+    top: 146px;
     right: 14px;
-    width: min(252px, calc(100vw - 28px));
+    width: calc(50vw - 21px);
+    padding: 8px;
   }
 
   .level-two-resources-panel {
-    top: 154px;
+    top: 146px;
     left: 14px;
-    width: min(252px, calc(100vw - 28px));
+    width: calc(50vw - 21px);
+    padding: 8px;
+  }
+
+  .resource-heading p,
+  .resource-heading strong {
+    font-size: 0.5rem;
+    letter-spacing: 0.06em;
+  }
+
+  .level-two-systems-title {
+    font-size: 0.52rem;
+    letter-spacing: 0.08em;
+  }
+
+  .level-two-systems-panel dl {
+    gap: 4px;
+  }
+
+  .level-two-systems-panel dl > div {
+    padding: 5px 4px;
+    gap: 3px;
+  }
+
+  .level-two-systems-panel dt,
+  .level-two-systems-panel dd {
+    font-size: 0.48rem;
+    letter-spacing: 0.03em;
   }
 
   .level-two-notification {
@@ -2029,9 +2187,10 @@ h2 {
   }
 
   .game-exit {
-    min-height: 36px;
-    padding: 0 9px;
-    font-size: 0.56rem;
+    min-height: 32px;
+    padding: 0 7px;
+    font-size: 0.5rem;
+    letter-spacing: 0.06em;
   }
 
   .game-controls {
@@ -2039,8 +2198,13 @@ h2 {
     flex-direction: column;
   }
 
+  .game-control-title {
+    margin-bottom: 4px;
+  }
+
+  .game-control-copy,
   .key-guide {
-    align-self: flex-end;
+    display: none;
   }
 
   .debug-terminal-overlay {
@@ -2060,6 +2224,17 @@ h2 {
 
   .bottom-bar {
     min-height: 52px;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .level-two-resources-panel,
+  .level-two-systems-panel {
+    width: min(200px, 27vw);
+  }
+
+  .level-objective-panel {
+    width: min(250px, 32vw);
   }
 }
 

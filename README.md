@@ -24,7 +24,7 @@ unlimited-attempt practice level. New Level 2 puzzles remain future work.
 
 - `index.html` — the page structure, menu screens, gameplay HUD, debug-terminal dialog, and linked canvases.
 - `css/style.css` — responsive cyber-tech styling, canvas placement, menu transitions, and terminal interface.
-- `js/main.js` — switches menu screens, animates DebugBot, handles movement and Level 2 systems, and connects the terminal UI to puzzle management.
+- `js/main.js` — manages menu screens, DebugBot movement, Level 2 systems, the live HUD, countdown, pause state, and puzzle interactions.
 - `js/level-one.js` — defines the Beginner Cyber Lab spawn, terminals, obstacles, and objective.
 - `js/level-two.js` — defines Level 2 sections, switches, doors, solid server racks, hazards, starting position, and introduction.
 - `js/debug-questions.js` — stores the Phase 08 questions and added puzzles, grouped by difficulty, level, and category.
@@ -69,3 +69,7 @@ Phase 16 adds local sound effects for movement, debugging, switches and doors,
 energy warnings and restoration, hazards, and game states. The Settings screen
 controls sound effects and master volume; preferences are saved in the
 browser. Music is not included.
+Phase 17 adds a responsive in-game HUD with a ten-minute countdown, live score,
+level progress, Level 2 integrity/energy and attempts, and a pause/resume flow.
+The timer ends a run at zero; Level 1's practice mode remains unlimited for
+attempts, while its health bar is omitted because it has no health resource.

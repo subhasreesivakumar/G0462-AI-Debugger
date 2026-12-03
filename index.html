@@ -173,23 +173,24 @@
           <div class="game-overlay">
             <header class="game-hud">
               <div>
-                <p class="game-status-label"><span class="status-light" aria-hidden="true"></span> ACTIVE SIMULATION</p>
+                <p class="game-status-label"><span class="status-light" aria-hidden="true"></span><span id="game-simulation-status">ACTIVE SIMULATION</span><span class="level-indicator" id="current-level-indicator">LEVEL 01</span></p>
                 <h2 id="active-level-title">Level 1 — Beginner Debugging Laboratory</h2>
               </div>
               <p class="game-score">SCORE <strong id="debug-score">0</strong></p>
-              <p class="game-timer" id="level-one-timer-panel" hidden>ELAPSED <strong id="level-one-timer-value">00:00</strong></p>
+              <p class="game-timer" id="game-countdown-timer">TIME LEFT <strong id="game-countdown-value">10:00</strong></p>
+              <button class="game-exit game-pause" id="pause-game" type="button" aria-label="Pause game" aria-pressed="false">PAUSE</button>
               <button class="game-exit" type="button" data-screen-target="main-menu">EXIT TO MENU</button>
             </header>
-            <section class="level-two-resources-panel" id="level-two-resources-panel" aria-label="Player energy and debugging attempts" hidden>
+            <section class="level-two-resources-panel" id="level-two-resources-panel" aria-label="Player integrity, energy, and debugging attempts" hidden>
               <div class="resource-heading">
-                <p>PLAYER RESOURCES</p>
+                <p>PLAYER INTEGRITY / ENERGY</p>
                 <strong id="level-two-energy-value">100%</strong>
               </div>
               <div
                 class="energy-track"
                 id="level-two-energy-track"
                 role="progressbar"
-                aria-label="Player energy"
+                aria-label="Player integrity and energy"
                 aria-valuemin="0"
                 aria-valuemax="100"
                 aria-valuenow="100"
@@ -209,24 +210,26 @@
                 <div><dt>AI CORE</dt><dd id="level-two-core-status" class="is-off">OFFLINE</dd></div>
               </dl>
             </section>
-            <section class="level-objective-panel" id="level-one-hud" aria-label="Level objective and terminal progress" hidden>
-              <p class="level-objective-kicker">LEVEL OBJECTIVE</p>
+            <section class="level-objective-panel" id="level-one-hud" aria-label="Level objective and progress" hidden>
+              <p class="level-objective-kicker" id="level-progress-kicker">LEVEL OBJECTIVE / PROGRESS</p>
               <p class="level-objective-copy" id="level-objective-text">Find and fix all 3 corrupted terminals.</p>
               <div class="level-progress-row">
                 <div
                   class="level-progress-track"
                   id="level-terminal-progress"
                   role="progressbar"
-                  aria-label="Corrupted terminals fixed"
+                  aria-label="Overall level progress"
                   aria-valuemin="0"
-                  aria-valuemax="3"
+                  aria-valuemax="100"
                   aria-valuenow="0"
                 >
                   <span class="level-progress-fill" id="level-terminal-progress-fill"></span>
                 </div>
-                <strong id="level-terminal-progress-count">0 / 3</strong>
+                <strong class="level-progress-percent" id="level-progress-percent">0%</strong>
+                <span class="level-progress-count" id="level-terminal-progress-count">0 / 3</span>
               </div>
               <p class="level-remaining" id="level-remaining-terminals">3 terminals remaining</p>
+              <p class="level-one-attempts">DEBUGGING ATTEMPTS <strong>UNLIMITED</strong></p>
             </section>
             <div class="game-bottom">
               <p id="terminal-prompt" class="terminal-prompt" aria-live="polite" hidden>
@@ -337,6 +340,29 @@
               </div>
               <div class="level-two-game-over-actions">
                 <button class="level-action-button" id="retry-level-two" type="button">RETRY LEVEL</button>
+                <button class="level-action-button level-action-secondary" type="button" data-screen-target="main-menu">MAIN MENU</button>
+              </div>
+            </section>
+          </div>
+
+          <div class="pause-overlay" id="pause-overlay" hidden>
+            <section class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+              <p class="level-message-kicker">SIMULATION CONTROL</p>
+              <h2 id="pause-title">GAME PAUSED</h2>
+              <p>Gameplay and the countdown are paused.</p>
+              <button class="level-action-button" id="resume-game" type="button">RESUME</button>
+            </section>
+          </div>
+
+          <div class="level-completion-overlay" id="timer-expired-overlay" hidden>
+            <section class="level-message-card timer-expired-card" role="dialog" aria-modal="true" aria-labelledby="timer-expired-title">
+              <p class="level-message-kicker">SIMULATION TIMER / 00:00</p>
+              <h2 id="timer-expired-title">TIME EXPIRED</h2>
+              <p>The run has ended. Retry the level to start a fresh countdown.</p>
+              <p class="level-final-score">FINAL SCORE <strong id="timer-expired-score">0</strong></p>
+              <p class="level-completion-progress" id="timer-expired-progress">0% complete</p>
+              <div class="level-completion-actions">
+                <button class="level-action-button" id="retry-timed-level" type="button">RETRY LEVEL</button>
                 <button class="level-action-button level-action-secondary" type="button" data-screen-target="main-menu">MAIN MENU</button>
               </div>
             </section>
