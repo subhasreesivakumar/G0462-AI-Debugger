@@ -52,8 +52,9 @@ is not required to play the current level.
 This is a static site, so it has no production build command or dependency
 installation step. The workflow at `.github/workflows/pages.yml` publishes the
 repository root when changes are pushed to `main` and can also be started
-manually from the Actions tab. If Pages has not been enabled for the repository,
-select **GitHub Actions** as the source in **Settings → Pages**.
+manually from the Actions tab. It enables GitHub Pages automatically; if
+repository policy prevents that, select **GitHub Actions** as the source in
+**Settings → Pages**.
 
 The project-site URL is
 <https://subhasreesivakumar.github.io/G0462-AI-Debugger/> after the deployment
