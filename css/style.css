@@ -418,6 +418,24 @@ h1 {
   font-weight: 700;
 }
 
+.game-timer {
+  display: flex;
+  margin: 0;
+  align-items: baseline;
+  gap: 8px;
+  color: #aab8ca;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.game-timer strong {
+  color: var(--green);
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .game-exit {
   flex: 0 0 auto;
   min-height: 40px;
@@ -953,6 +971,8 @@ h1 {
 
 .level-completion-overlay {
   z-index: 6;
+  overflow-y: auto;
+  align-items: start;
 }
 
 .level-message-card {
@@ -1024,7 +1044,13 @@ h1 {
 }
 
 .level-completion-card {
+  width: min(100%, 680px);
+  max-height: calc(100vh - 48px);
+  max-height: calc(100svh - 48px);
+  margin: auto;
+  overflow-y: auto;
   text-align: center;
+  animation: levelVictoryReveal 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .level-completion-card h2 {
@@ -1032,30 +1058,121 @@ h1 {
   text-shadow: 0 0 18px rgba(85, 230, 154, 0.24);
 }
 
-.level-message-card .level-completion-progress {
+.level-victory-mark {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 15px;
+  place-items: center;
+  border: 1px solid rgba(85, 230, 154, 0.7);
+  border-radius: 50%;
+  background: rgba(26, 103, 72, 0.22);
+  box-shadow: 0 0 25px rgba(85, 230, 154, 0.2), inset 0 0 15px rgba(85, 230, 154, 0.12);
   color: var(--green);
+  font-size: 1.8rem;
+  animation: levelVictoryMark 650ms 120ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.level-message-card .level-completion-progress {
+  margin: 12px 0 20px;
+  color: #a5f2c9;
   font-weight: 700;
 }
 
-.level-message-card .level-earned-score {
-  margin: 22px 0;
+.level-final-score {
+  margin: 0 0 18px;
   color: #aab8ca;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
 
-.level-earned-score strong {
+.level-final-score strong {
   display: block;
   margin-top: 6px;
   color: var(--cyan);
   font-size: 1.6rem;
   letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.level-results-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  text-align: left;
+}
+
+.level-result-stat {
+  display: grid;
+  min-height: 76px;
+  padding: 12px 14px;
+  align-content: center;
+  gap: 6px;
+  border: 1px solid rgba(108, 151, 185, 0.25);
+  background: rgba(4, 12, 24, 0.62);
+}
+
+.level-result-stat > span {
+  color: #92a4b9;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.level-result-stat > strong {
+  color: #e8fafa;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.level-result-stat small {
+  color: #aab8ca;
+  font-size: 0.55rem;
+  line-height: 1.4;
+}
+
+.level-rating-stat > strong {
+  color: var(--green);
+  font-size: 1.25rem;
+  text-shadow: 0 0 12px rgba(85, 230, 154, 0.2);
+}
+
+.level-score-breakdown {
+  display: flex;
+  margin: 12px 0 0;
+  padding: 11px 14px;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid rgba(72, 224, 220, 0.22);
+  background: rgba(15, 43, 52, 0.35);
+}
+
+.level-score-breakdown p {
+  display: grid;
+  margin: 0;
+  gap: 5px;
+  color: #aab8ca;
+  font-size: 0.57rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.level-score-breakdown strong {
+  color: var(--cyan);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.level-message-card .level-attempt-note {
+  margin: 10px 0 16px;
+  color: #90a1b7;
+  font-size: 0.64rem;
 }
 
 .level-completion-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1071,9 +1188,31 @@ h1 {
 }
 
 .level-message-card .level-continue-notice {
-  margin-bottom: 0;
+  margin: 12px 0 0;
   color: #d3baff;
   font-size: 0.78rem;
+}
+
+@keyframes levelVictoryReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes levelVictoryMark {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .sub-screen .eyebrow {
@@ -1578,6 +1717,10 @@ h2 {
   }
 
   .level-completion-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .level-results-grid {
     grid-template-columns: 1fr;
   }
 

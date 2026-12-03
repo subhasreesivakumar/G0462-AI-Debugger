@@ -15,7 +15,12 @@ const gameState = {
   completedTerminalIds: new Set(),
   currentTerminalId: null,
   levelScoreStart: 0,
+  levelStartedAt: null,
+  levelElapsedMilliseconds: 0,
+  incorrectAnswerCount: 0,
+  completionBonus: 0,
 };
+const levelOneCompletionBonus = 100;
 let gameFrameId = 0;
 let previousGameFrameTime = 0;
 let redrawGameBackground = () => {};
@@ -81,7 +86,7 @@ document.addEventListener("click", (event) => {
   }
 
   if (target.closest("#continue-level-one")) {
-    levelTwoComingSoon.hidden = false;
+    showScreen("level-select");
     return;
   }
 
@@ -722,7 +727,15 @@ const beginLevelOneButton = document.querySelector("#begin-level-one");
 const levelOneCompletionOverlay = document.querySelector("#level-one-completion");
 const levelOneCompletionProgress = document.querySelector("#level-one-completion-progress");
 const levelOneEarnedScore = document.querySelector("#level-one-earned-score");
-const levelTwoComingSoon = document.querySelector("#level-two-coming-soon");
+const levelOneTimerPanel = document.querySelector("#level-one-timer-panel");
+const levelOneTimerDisplay = document.querySelector("#level-one-timer-value");
+const levelOneFinalScore = document.querySelector("#level-one-final-score");
+const levelOneCompletionTime = document.querySelector("#level-one-completion-time");
+const levelOnePuzzlesSolved = document.querySelector("#level-one-puzzles-solved");
+const levelOneAttemptsRemaining = document.querySelector("#level-one-attempts-remaining");
+const levelOnePerformanceRating = document.querySelector("#level-one-performance-rating");
+const levelOnePerformanceDetail = document.querySelector("#level-one-performance-detail");
+const levelOneCompletionBonusDisplay = document.querySelector("#level-one-completion-bonus");
 const difficultyControl = document.querySelector("#puzzle-difficulty-control");
 const gameControlCopy = document.querySelector("#game-control-copy");
 const terminalKicker = document.querySelector("#terminal-kicker");
@@ -752,6 +765,9 @@ function setLevelOneInterface(isVisible) {
   }
   if (difficultySelect) {
     difficultySelect.disabled = isVisible;
+  }
+  if (levelOneTimerPanel) {
+    levelOneTimerPanel.hidden = !isVisible;
   }
   if (gameControlCopy) {
     gameControlCopy.textContent = isVisible
@@ -783,10 +799,14 @@ function prepareLevelOne() {
   gameState.levelCompleted = false;
   gameState.terminalCompleted = false;
   gameState.levelScoreStart = gameState.score;
+  gameState.levelStartedAt = null;
+  gameState.levelElapsedMilliseconds = 0;
+  gameState.incorrectAnswerCount = 0;
+  gameState.completionBonus = 0;
   puzzleManager.resetProgress();
   terminalOverlay.hidden = true;
   levelOneCompletionOverlay.hidden = true;
-  levelTwoComingSoon.hidden = true;
+  levelOneTimerDisplay.textContent = formatLevelOneTime(0);
   updateScoreDisplays();
   updateLevelOneProgress();
 }
@@ -797,6 +817,8 @@ function startLevelOne() {
   }
 
   levelOneIntroOverlay.hidden = true;
+  gameState.levelStartedAt = performance.now();
+  updateLevelOneTimer();
   setGameActive(true);
   gameplayCanvas?.focus({ preventScroll: true });
 }
@@ -808,22 +830,93 @@ function restartLevelOne() {
 
   prepareLevelOne();
   levelOneIntroOverlay.hidden = true;
+  gameState.levelStartedAt = performance.now();
+  updateLevelOneTimer();
   setGameActive(true);
   gameplayCanvas?.focus({ preventScroll: true });
 }
 
-function completeLevelOne() {
-  const total = window.LEVEL_ONE_DATA.terminals.length;
-  if (!isLevelOneActive() || gameState.completedTerminalIds.size !== total) {
+function formatLevelOneTime(milliseconds) {
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (hours > 0) {
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function updateLevelOneTimer(timestamp = performance.now()) {
+  if (gameState.levelStartedAt === null || gameState.levelCompleted) {
     return;
   }
 
+  gameState.levelElapsedMilliseconds = Math.max(0, timestamp - gameState.levelStartedAt);
+  const formattedTime = formatLevelOneTime(gameState.levelElapsedMilliseconds);
+  if (levelOneTimerDisplay.textContent !== formattedTime) {
+    levelOneTimerDisplay.textContent = formattedTime;
+  }
+}
+
+function stopLevelOneTimer() {
+  if (gameState.levelStartedAt === null) {
+    return;
+  }
+
+  gameState.levelElapsedMilliseconds = Math.max(
+    0,
+    performance.now() - gameState.levelStartedAt,
+  );
+  gameState.levelStartedAt = null;
+  levelOneTimerDisplay.textContent = formatLevelOneTime(gameState.levelElapsedMilliseconds);
+}
+
+function getLevelOnePerformance(incorrectAnswers) {
+  if (incorrectAnswers === 0) {
+    return { rating: "S", detail: "CLEAN RUN — NO INCORRECT ANSWERS" };
+  }
+  if (incorrectAnswers <= 2) {
+    return { rating: "A", detail: `${incorrectAnswers} INCORRECT ANSWER${incorrectAnswers === 1 ? "" : "S"}` };
+  }
+  return { rating: "B", detail: `${incorrectAnswers} INCORRECT ANSWERS — SYSTEM RESTORED` };
+}
+
+function completeLevelOne() {
+  const total = window.LEVEL_ONE_DATA.terminals.length;
+  if (
+    !isLevelOneActive() ||
+    gameState.levelCompleted ||
+    gameState.completedTerminalIds.size !== total
+  ) {
+    return;
+  }
+
+  stopLevelOneTimer();
   gameState.levelCompleted = true;
+  if (gameState.completionBonus === 0) {
+    gameState.completionBonus = levelOneCompletionBonus;
+    gameState.score += gameState.completionBonus;
+  }
+
+  const puzzleProgress = puzzleManager.getProgress({
+    difficulty: window.LEVEL_ONE_DATA.puzzleDifficulty,
+    level: window.LEVEL_ONE_DATA.id,
+  });
+  const performance = getLevelOnePerformance(gameState.incorrectAnswerCount);
   gameState.keys.clear();
   levelOneCompletionProgress.textContent = `${total} / ${total} terminals fixed`;
   levelOneEarnedScore.textContent = String(gameState.score - gameState.levelScoreStart);
+  levelOneFinalScore.textContent = String(gameState.score);
+  levelOneCompletionTime.textContent = formatLevelOneTime(gameState.levelElapsedMilliseconds);
+  levelOnePuzzlesSolved.textContent = `${puzzleProgress.completedCount} / ${puzzleProgress.totalCount}`;
+  levelOneAttemptsRemaining.textContent = "UNLIMITED";
+  levelOnePerformanceRating.textContent = performance.rating;
+  levelOnePerformanceDetail.textContent = performance.detail;
+  levelOneCompletionBonusDisplay.textContent = `+${gameState.completionBonus}`;
+  updateScoreDisplays();
   levelOneCompletionOverlay.hidden = false;
-  levelTwoComingSoon.hidden = true;
   updateTerminalPrompt();
   levelOneCompletionOverlay.querySelector("#restart-level-one").focus({ preventScroll: true });
 }
@@ -1156,6 +1249,7 @@ function closeDebugTerminal() {
     isLevelOneActive() &&
     gameState.completedTerminalIds.size === window.LEVEL_ONE_DATA.terminals.length
   ) {
+    stopLevelOneTimer();
     completeLevelOne();
   }
 }
@@ -1170,6 +1264,9 @@ function submitDebugAnswer(answer) {
     return;
   }
   if (!result.isCorrect) {
+    if (isLevelOneActive()) {
+      gameState.incorrectAnswerCount += 1;
+    }
     terminalFeedback.textContent = "INCORRECT! That answer does not fix this error. Try again.";
     terminalFeedback.className = "terminal-feedback is-incorrect";
     return;
@@ -1179,6 +1276,9 @@ function submitDebugAnswer(answer) {
   if (isLevelOneActive() && gameState.currentTerminalId) {
     gameState.completedTerminalIds.add(gameState.currentTerminalId);
     updateLevelOneProgress();
+    if (gameState.completedTerminalIds.size === window.LEVEL_ONE_DATA.terminals.length) {
+      stopLevelOneTimer();
+    }
   }
   updateScoreDisplays();
   renderPuzzleUI();
@@ -1435,6 +1535,7 @@ function runGameFrame(timestamp) {
     : 0;
   previousGameFrameTime = timestamp;
 
+  updateLevelOneTimer(timestamp);
   updatePlayer(deltaSeconds);
   drawDebugBot(timestamp);
   if (reducedMotion.matches && isLevelOneActive()) {
@@ -1446,6 +1547,9 @@ function runGameFrame(timestamp) {
 }
 
 function setGameActive(isActive) {
+  if (!isActive) {
+    stopLevelOneTimer();
+  }
   gameState.active = isActive;
   gameState.terminalOpen = false;
   gameState.levelCompleted = false;

@@ -159,6 +159,7 @@
                 <h2 id="active-level-title">Level 1 — Beginner Debugging Laboratory</h2>
               </div>
               <p class="game-score">SCORE <strong id="debug-score">0</strong></p>
+              <p class="game-timer" id="level-one-timer-panel" hidden>ELAPSED <strong id="level-one-timer-value">00:00</strong></p>
               <button class="game-exit" type="button" data-screen-target="main-menu">EXIT TO MENU</button>
             </header>
             <section class="level-objective-panel" id="level-one-hud" aria-label="Level objective and terminal progress" hidden>
@@ -215,14 +216,40 @@
           <div class="level-completion-overlay" id="level-one-completion" hidden>
             <section class="level-message-card level-completion-card" role="dialog" aria-modal="true" aria-labelledby="level-one-completion-title">
               <p class="level-message-kicker">BEGINNER CYBER LAB / NETWORK RESTORED</p>
-              <h2 id="level-one-completion-title">LEVEL 1 COMPLETE!</h2>
+              <span class="level-victory-mark" aria-hidden="true">✓</span>
+              <h2 id="level-one-completion-title">LEVEL 1 COMPLETED</h2>
               <p class="level-completion-progress" id="level-one-completion-progress">3 / 3 terminals fixed</p>
-              <p class="level-earned-score">SCORE EARNED THIS LEVEL <strong id="level-one-earned-score">0</strong></p>
+              <p class="level-final-score">FINAL SCORE <strong id="level-one-final-score">0</strong></p>
+              <div class="level-results-grid" aria-label="Level results">
+                <div class="level-result-stat">
+                  <span>COMPLETION TIME</span>
+                  <strong id="level-one-completion-time">00:00</strong>
+                </div>
+                <div class="level-result-stat">
+                  <span>PUZZLES SOLVED</span>
+                  <strong id="level-one-puzzles-solved">0 / 3</strong>
+                </div>
+                <div class="level-result-stat">
+                  <span>REMAINING ATTEMPTS</span>
+                  <strong id="level-one-attempts-remaining">UNLIMITED</strong>
+                </div>
+                <div class="level-result-stat level-rating-stat">
+                  <span>PERFORMANCE RATING</span>
+                  <strong id="level-one-performance-rating">S</strong>
+                  <small id="level-one-performance-detail">CLEAN RUN — NO INCORRECT ANSWERS</small>
+                </div>
+              </div>
+              <div class="level-score-breakdown">
+                <p>LEVEL 1 SCORE <strong id="level-one-earned-score">0</strong></p>
+                <p>COMPLETION BONUS <strong id="level-one-completion-bonus">+0</strong></p>
+              </div>
+              <p class="level-attempt-note">Level 1 is a practice level and has no attempt limit.</p>
               <div class="level-completion-actions">
-                <button class="level-action-button" id="restart-level-one" type="button">RESTART LEVEL</button>
+                <button class="level-action-button" id="restart-level-one" type="button">RETRY LEVEL</button>
+                <button class="level-action-button level-action-secondary" type="button" data-screen-target="main-menu">MAIN MENU</button>
                 <button class="level-action-button level-action-secondary" id="continue-level-one" type="button">CONTINUE</button>
               </div>
-              <p class="level-continue-notice" id="level-two-coming-soon" aria-live="polite" hidden>Level 2 will be available in a future update.</p>
+              <p class="level-continue-notice">Continue opens Level Select. Level 2 gameplay is not available yet.</p>
             </section>
           </div>
 
@@ -317,7 +344,7 @@
       </section>
 
       <footer class="bottom-bar">
-        <span><span class="footer-dot"></span> BUILD 00.10 <span class="footer-divider">/</span> BEGINNER CYBER LAB</span>
+        <span><span class="footer-dot"></span> BUILD 00.11 <span class="footer-divider">/</span> BEGINNER CYBER LAB</span>
         <span>G0462 <span class="footer-divider">•</span> ALL SYSTEMS DIAGNOSTIC</span>
       </footer>
     </main>

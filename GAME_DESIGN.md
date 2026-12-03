@@ -227,6 +227,12 @@ terminal introduction pauses movement until the player starts; restarting
 resets terminal and puzzle progress for a fresh run. Level 2 remains a preview.
 Enemies, saved progression, and additional level systems are not implemented.
 
+Phase 11 adds a live Level 1 timer and a victory-results screen. The results
+report the final score, a 100-point completion bonus, completion time, puzzles
+solved, unlimited remaining attempts, and a performance rating based on
+incorrect answers. Retry starts a fresh Level 1 run, Main Menu returns to the
+menu, and Continue opens Level Select without enabling Level 2 gameplay.
+
 ## Phase 02 scope
 
 Phase 02 defines the concept and design only. Later phases add the menu,

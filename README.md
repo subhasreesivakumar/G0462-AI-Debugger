@@ -11,7 +11,9 @@ responsive main menu over a layered, animated 2D laboratory. Level 1, the
 Beginner Cyber Lab, is playable with DebugBot movement, solid obstacles, three
 repairable terminals, and level completion and restart screens. A reusable
 puzzle manager supplies the existing JavaScript challenges and shared score.
-Level 2 remains a preview and is not fully playable.
+The Level 1 results screen reports score, completion time, puzzles solved,
+unlimited attempts, and a performance rating. Level 2 remains a preview and is
+not fully playable.
 
 ## Project files
 
@@ -45,5 +47,6 @@ Phase 05 adds DebugBot's character design, Phase 06 adds keyboard movement,
 Phase 07 adds the interactive terminal, and Phase 08 adds five debugging
 questions. Phase 09 adds randomized puzzle management. Phase 10 makes the
 Beginner Cyber Lab playable with three terminals, obstacles, progress, and a
-completion/restart flow. Level 2 gameplay, enemies, and saved progression
+completion/restart flow. Phase 11 adds timed results, a completion bonus, and
+retry/menu/continue actions. Level 2 gameplay, enemies, and saved progression
 remain future work.
