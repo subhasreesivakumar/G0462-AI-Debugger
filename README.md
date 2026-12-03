@@ -15,14 +15,15 @@ The Level 1 results screen reports score, completion time, puzzles solved,
 unlimited attempts, and a performance rating. Completing Level 1 unlocks Level
 2, which now has a distinct three-section Advanced Cyber Laboratory
 environment. Phase 13 adds four togglable system switches, status feedback,
-and doors that animate and open when their required systems are online.
-Limited debugging resources and new Level 2 puzzles remain future work.
+and doors that animate and open when their required systems are online. Phase
+14 adds Level 2 energy and limited debugging attempts; Level 1 remains an
+unlimited-attempt practice level. New Level 2 puzzles remain future work.
 
 ## Project files
 
 - `index.html` — the page structure, menu screens, gameplay HUD, debug-terminal dialog, and linked canvases.
 - `css/style.css` — responsive cyber-tech styling, canvas placement, menu transitions, and terminal interface.
-- `js/main.js` — switches menu screens, animates DebugBot, handles movement and Level 2 interactions, and connects the terminal UI to puzzle management.
+- `js/main.js` — switches menu screens, animates DebugBot, handles movement and Level 2 systems, and connects the terminal UI to puzzle management.
 - `js/level-one.js` — defines the Beginner Cyber Lab spawn, terminals, obstacles, and objective.
 - `js/level-two.js` — defines the Advanced Cyber Laboratory sections, switches, doors, starting position, and introduction.
 - `js/debug-questions.js` — stores the Phase 08 questions and added puzzles, grouped by difficulty, level, and category.
@@ -58,3 +59,5 @@ introduction and its animated Server Room, Energy Control Room, and Main AI
 Core environment.
 Phase 13 adds the Power, Security, Energy, and AI Core switches, interactive
 status feedback, and conditional animated doors. Level 1 remains unchanged.
+Phase 14 adds a 100% energy meter, five Level 2 debugging attempts, generator
+restoration, resource warnings, and a retryable game-over screen.

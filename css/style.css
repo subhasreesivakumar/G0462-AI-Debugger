@@ -570,6 +570,126 @@ h1 {
   line-height: 1.5;
 }
 
+.level-two-resources-panel {
+  position: absolute;
+  top: clamp(112px, 16vh, 154px);
+  left: clamp(16px, 3vw, 40px);
+  width: min(252px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 1px solid rgba(72, 224, 220, 0.4);
+  border-left: 3px solid var(--cyan);
+  background: rgba(7, 14, 26, 0.92);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.24), 0 0 18px rgba(72, 224, 220, 0.1);
+  pointer-events: none;
+}
+
+.resource-heading {
+  display: flex;
+  margin-bottom: 9px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.resource-heading p,
+.resource-heading strong {
+  margin: 0;
+  font-size: 0.6rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+
+.resource-heading p {
+  color: #b6c4d6;
+}
+
+.resource-heading strong {
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+}
+
+.energy-track {
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(72, 224, 220, 0.42);
+  background: rgba(40, 57, 78, 0.82);
+}
+
+.energy-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #287fdb, #48e0dc);
+  box-shadow: 0 0 12px rgba(72, 224, 220, 0.56);
+  transition: width 220ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.is-low-energy .energy-track {
+  border-color: rgba(255, 171, 71, 0.75);
+}
+
+.is-low-energy .energy-fill {
+  background: linear-gradient(90deg, #d97036, #ffad47);
+  box-shadow: 0 0 13px rgba(255, 171, 71, 0.68);
+}
+
+.is-critical-energy .energy-track {
+  border-color: rgba(255, 83, 100, 0.82);
+}
+
+.is-critical-energy .energy-fill {
+  background: linear-gradient(90deg, #a92145, #ff5364);
+  box-shadow: 0 0 16px rgba(255, 83, 100, 0.78);
+  animation: criticalEnergyPulse 780ms ease-in-out infinite alternate;
+}
+
+.energy-warning,
+.attempts-warning {
+  margin: 7px 0 0;
+  font-size: 0.59rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.energy-warning {
+  color: #ffad47;
+}
+
+.is-critical-energy .energy-warning {
+  color: #ff7180;
+  text-shadow: 0 0 10px rgba(255, 83, 100, 0.35);
+}
+
+.attempts-counter {
+  margin: 10px 0 0;
+  color: #aab8ca;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.attempts-counter strong {
+  margin-left: 5px;
+  color: #e8fafa;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.attempts-counter span {
+  color: #8193aa;
+}
+
+.attempts-warning {
+  color: #ffad47;
+  animation: criticalEnergyPulse 900ms ease-in-out infinite alternate;
+}
+
+@keyframes criticalEnergyPulse {
+  to {
+    opacity: 0.62;
+  }
+}
+
 .level-two-systems-panel {
   position: absolute;
   top: clamp(112px, 16vh, 154px);
@@ -1161,6 +1281,49 @@ h1 {
 
 .level-two-intro-card .level-message-objective {
   color: #c5f8ff;
+}
+
+.level-two-game-over-overlay {
+  z-index: 7;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(196, 44, 75, 0.12), transparent 58%),
+    rgba(3, 8, 17, 0.88);
+}
+
+.level-two-game-over-card {
+  width: min(100%, 620px);
+  max-height: calc(100vh - 48px);
+  max-height: calc(100svh - 48px);
+  margin: auto;
+  overflow-y: auto;
+  border-color: rgba(255, 83, 100, 0.62);
+  box-shadow:
+    0 0 0 1px rgba(168, 121, 255, 0.14),
+    0 20px 80px rgba(0, 0, 0, 0.56),
+    0 0 34px rgba(255, 83, 100, 0.12);
+  text-align: center;
+}
+
+.level-two-game-over-card h2 {
+  color: #ff7180;
+  text-shadow: 0 0 18px rgba(255, 83, 100, 0.24);
+}
+
+.level-two-game-over-card .level-message-kicker {
+  color: #ff9aa5;
+}
+
+.game-over-reason {
+  margin: 12px 0 20px;
+  color: #ffd3d8 !important;
+  font-weight: 700;
+}
+
+.level-two-game-over-actions {
+  display: grid;
+  margin-top: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .level-message-controls kbd {
@@ -1833,8 +1996,14 @@ h2 {
   }
 
   .level-two-systems-panel {
-    top: 154px;
+    top: 286px;
     right: 14px;
+    width: min(252px, calc(100vw - 28px));
+  }
+
+  .level-two-resources-panel {
+    top: 154px;
+    left: 14px;
     width: min(252px, calc(100vw - 28px));
   }
 

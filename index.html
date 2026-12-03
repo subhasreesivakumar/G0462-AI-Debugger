@@ -163,6 +163,26 @@
               <p class="game-timer" id="level-one-timer-panel" hidden>ELAPSED <strong id="level-one-timer-value">00:00</strong></p>
               <button class="game-exit" type="button" data-screen-target="main-menu">EXIT TO MENU</button>
             </header>
+            <section class="level-two-resources-panel" id="level-two-resources-panel" aria-label="Player energy and debugging attempts" hidden>
+              <div class="resource-heading">
+                <p>PLAYER RESOURCES</p>
+                <strong id="level-two-energy-value">100%</strong>
+              </div>
+              <div
+                class="energy-track"
+                id="level-two-energy-track"
+                role="progressbar"
+                aria-label="Player energy"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="100"
+              >
+                <span class="energy-fill" id="level-two-energy-fill"></span>
+              </div>
+              <p class="energy-warning" id="level-two-energy-warning" hidden></p>
+              <p class="attempts-counter">DEBUGGING ATTEMPTS <strong id="level-two-attempts-value">5</strong><span> / 5</span></p>
+              <p class="attempts-warning" id="level-two-attempts-warning" hidden>WARNING: 1 ATTEMPT REMAINING</p>
+            </section>
             <section class="level-two-systems-panel" id="level-two-systems-panel" aria-label="Laboratory system status" hidden>
               <p class="level-two-systems-title">LAB SYSTEM STATUS</p>
               <dl>
@@ -230,7 +250,7 @@
               <h2 id="level-two-intro-title">Advanced Cyber Laboratory</h2>
               <p id="level-two-introduction"></p>
               <p class="level-message-objective">Explore the Server Room, Energy Control Room, and Main AI Core.</p>
-              <p class="level-message-controls">Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys. Press <kbd>E</kbd> near a system switch or the debug terminal. Doors open when their required systems are online.</p>
+              <p class="level-message-controls">Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys. Press <kbd>E</kbd> near a system switch or the debug terminal. Wrong answers cost 10% energy and 1 attempt; correct fixes restore 5%. The Energy Switch restores 25% once per run.</p>
               <button class="level-action-button" id="begin-level-two" type="button">ENTER LAB</button>
             </section>
           </div>
@@ -272,6 +292,36 @@
                 <button class="level-action-button level-action-secondary" id="continue-level-one" type="button">CONTINUE</button>
               </div>
               <p class="level-continue-notice">Level 2 is unlocked. Continue to enter the Advanced Cyber Laboratory.</p>
+            </section>
+          </div>
+
+          <div class="level-completion-overlay level-two-game-over-overlay" id="level-two-game-over" hidden>
+            <section class="level-message-card level-two-game-over-card" role="dialog" aria-modal="true" aria-labelledby="level-two-game-over-title">
+              <p class="level-message-kicker">ADVANCED CYBER LAB / RUN INTERRUPTED</p>
+              <h2 id="level-two-game-over-title">GAME OVER</h2>
+              <p id="level-two-game-over-reason" class="game-over-reason"></p>
+              <div class="level-results-grid" aria-label="Level 2 run results">
+                <div class="level-result-stat">
+                  <span>FINAL SCORE</span>
+                  <strong id="level-two-game-over-score">0</strong>
+                </div>
+                <div class="level-result-stat">
+                  <span>ENERGY REMAINING</span>
+                  <strong id="level-two-game-over-energy">0%</strong>
+                </div>
+                <div class="level-result-stat">
+                  <span>DEBUGGING ATTEMPTS</span>
+                  <strong id="level-two-game-over-attempts">0 / 5</strong>
+                </div>
+                <div class="level-result-stat">
+                  <span>PUZZLES COMPLETED</span>
+                  <strong id="level-two-game-over-progress">0 / 0</strong>
+                </div>
+              </div>
+              <div class="level-two-game-over-actions">
+                <button class="level-action-button" id="retry-level-two" type="button">RETRY LEVEL</button>
+                <button class="level-action-button level-action-secondary" type="button" data-screen-target="main-menu">MAIN MENU</button>
+              </div>
             </section>
           </div>
 

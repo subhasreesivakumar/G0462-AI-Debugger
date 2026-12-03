@@ -9,6 +9,7 @@ const gameState = {
   y: 0,
   keys: new Set(),
   score: 0,
+  gameOver: false,
   terminalCompleted: false,
   terminalOpen: false,
   levelCompleted: false,
@@ -27,9 +28,17 @@ const gameState = {
     aiCore: false,
   },
   levelTwoDoors: [],
+  levelTwoResources: {
+    energy: 100,
+    attempts: 5,
+    energyRestorationUsed: false,
+  },
   aiCoreActivationFlashUntil: 0,
 };
 const levelOneCompletionBonus = 100;
+const levelTwoMaximumEnergy = 100;
+const levelTwoStartingAttempts = 5;
+const levelTwoGeneratorRestoreAmount = 25;
 let gameFrameId = 0;
 let previousGameFrameTime = 0;
 let redrawGameBackground = () => {};
@@ -75,6 +84,7 @@ function showScreen(screenName) {
   levelOneIntroOverlay.hidden = !isLevelOneEntry;
   levelTwoIntroOverlay.hidden = !isLevelTwoEntry;
   levelOneCompletionOverlay.hidden = true;
+  levelTwoGameOverOverlay.hidden = true;
   setDebugBotPreview(screenName === "coming-soon");
   updateLevelTwoUnlockUI();
   redrawGameBackground();
@@ -103,6 +113,11 @@ document.addEventListener("click", (event) => {
 
   if (target.closest("#begin-level-two")) {
     startLevelTwo();
+    return;
+  }
+
+  if (target.closest("#retry-level-two")) {
+    restartLevelTwo();
     return;
   }
 
@@ -1218,6 +1233,19 @@ const levelTwoStatus = document.querySelector("#level-two-status");
 const levelTwoDescription = document.querySelector("#level-two-description");
 const levelTwoAction = document.querySelector("#level-two-action");
 const levelTwoSystemsPanel = document.querySelector("#level-two-systems-panel");
+const levelTwoResourcesPanel = document.querySelector("#level-two-resources-panel");
+const levelTwoEnergyTrack = document.querySelector("#level-two-energy-track");
+const levelTwoEnergyFill = document.querySelector("#level-two-energy-fill");
+const levelTwoEnergyValue = document.querySelector("#level-two-energy-value");
+const levelTwoEnergyWarning = document.querySelector("#level-two-energy-warning");
+const levelTwoAttemptsValue = document.querySelector("#level-two-attempts-value");
+const levelTwoAttemptsWarning = document.querySelector("#level-two-attempts-warning");
+const levelTwoGameOverOverlay = document.querySelector("#level-two-game-over");
+const levelTwoGameOverReason = document.querySelector("#level-two-game-over-reason");
+const levelTwoGameOverScore = document.querySelector("#level-two-game-over-score");
+const levelTwoGameOverEnergy = document.querySelector("#level-two-game-over-energy");
+const levelTwoGameOverAttempts = document.querySelector("#level-two-game-over-attempts");
+const levelTwoGameOverProgress = document.querySelector("#level-two-game-over-progress");
 const levelTwoSystemStatus = {
   power: document.querySelector("#level-two-power-status"),
   security: document.querySelector("#level-two-security-status"),
@@ -1276,6 +1304,59 @@ function updateLevelTwoSystemsPanel() {
   });
 }
 
+function updateLevelTwoResourceDisplay() {
+  const { energy, attempts } = gameState.levelTwoResources;
+  const isLowEnergy = energy < 30 && energy >= 15;
+  const isCriticalEnergy = energy < 15;
+
+  levelTwoEnergyFill.style.width = `${energy}%`;
+  levelTwoEnergyValue.textContent = `${energy}%`;
+  levelTwoEnergyTrack.setAttribute("aria-valuenow", String(energy));
+  levelTwoResourcesPanel.classList.toggle("is-low-energy", isLowEnergy);
+  levelTwoResourcesPanel.classList.toggle("is-critical-energy", isCriticalEnergy);
+  levelTwoEnergyWarning.textContent = isCriticalEnergy
+    ? "CRITICAL ENERGY"
+    : isLowEnergy
+      ? "LOW ENERGY"
+      : "";
+  levelTwoEnergyWarning.hidden = energy >= 30;
+  levelTwoAttemptsValue.textContent = String(attempts);
+  levelTwoAttemptsWarning.hidden = attempts !== 1;
+}
+
+function resetLevelTwoResources() {
+  gameState.levelTwoResources.energy = levelTwoMaximumEnergy;
+  gameState.levelTwoResources.attempts = levelTwoStartingAttempts;
+  gameState.levelTwoResources.energyRestorationUsed = false;
+  updateLevelTwoResourceDisplay();
+}
+
+function changeLevelTwoEnergy(amount) {
+  const previousEnergy = gameState.levelTwoResources.energy;
+  const nextEnergy = Math.max(
+    0,
+    Math.min(levelTwoMaximumEnergy, previousEnergy + amount),
+  );
+  gameState.levelTwoResources.energy = nextEnergy;
+  updateLevelTwoResourceDisplay();
+
+  if (previousEnergy >= 15 && nextEnergy < 15) {
+    showLevelTwoNotification("CRITICAL ENERGY — RESTORE POWER IMMEDIATELY.", "error");
+  } else if (previousEnergy >= 30 && nextEnergy < 30) {
+    showLevelTwoNotification("LOW ENERGY — USE THE ENERGY GENERATOR.", "warning");
+  }
+
+  if (nextEnergy === 0) {
+    showLevelTwoGameOver(
+      gameState.levelTwoResources.attempts === 0
+        ? "ENERGY DEPLETED AND NO DEBUGGING ATTEMPTS REMAIN."
+        : "ENERGY DEPLETED.",
+    );
+  }
+
+  return nextEnergy - previousEnergy;
+}
+
 function setLevelOneInterface(isVisible, isLevelTwoVisible = false) {
   if (levelOneHud) {
     levelOneHud.hidden = !isVisible;
@@ -1292,11 +1373,14 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false) {
   if (levelTwoSystemsPanel) {
     levelTwoSystemsPanel.hidden = !isLevelTwoVisible;
   }
+  if (levelTwoResourcesPanel) {
+    levelTwoResourcesPanel.hidden = !isLevelTwoVisible;
+  }
   if (gameControlCopy) {
     gameControlCopy.textContent = isVisible
       ? "Arrow keys / W, A, S, D to move. Find all three terminals, press E, and repair the corrupted code."
       : isLevelTwoVisible
-        ? "Move with arrows / W, A, S, D. Press E near switches or the debug terminal; powered doors open automatically."
+        ? "Move with arrows / W, A, S, D. Wrong answers cost 10% energy and 1 attempt; correct fixes restore 5%. The Energy Switch restores 25% once per run."
         : "Arrow keys / W, A, S, D to move. Reach the terminal, press E, and solve its debugging puzzle.";
   }
   if (gameplayCanvas) {
@@ -1311,7 +1395,7 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false) {
     gameplayCanvas.textContent = isVisible
       ? "Move DebugBot using the arrow keys or W, A, S, D. Find three terminals and press E nearby."
       : isLevelTwoVisible
-        ? "Explore the Server Room, Energy Control Room, and Main AI Core. Press E near switches or the debug terminal; powered doors open automatically."
+        ? "Explore the Server Room, Energy Control Room, and Main AI Core. Wrong answers cost energy and attempts; correct fixes restore energy. The Energy Switch restores 25% once per run."
         : "Move DebugBot using the arrow keys or W, A, S, D. Approach the debug terminal and press E.";
   }
 
@@ -1326,6 +1410,7 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false) {
 }
 
 function prepareLevelTwo() {
+  levelTwoGameOverOverlay.hidden = true;
   gameState.levelTwoSystems.power = false;
   gameState.levelTwoSystems.security = false;
   gameState.levelTwoSystems.energy = false;
@@ -1334,6 +1419,8 @@ function prepareLevelTwo() {
     id: door.id,
     openAmount: 0,
   }));
+  gameState.gameOver = false;
+  resetLevelTwoResources();
   gameState.aiCoreActivationFlashUntil = 0;
   if (levelTwoNotificationTimeout) {
     window.clearTimeout(levelTwoNotificationTimeout);
@@ -1380,6 +1467,17 @@ function startLevelTwo() {
   }
 
   levelTwoIntroOverlay.hidden = true;
+  setGameActive(true);
+  gameplayCanvas?.focus({ preventScroll: true });
+}
+
+function restartLevelTwo() {
+  if (!isLevelTwoSelected()) {
+    return;
+  }
+
+  levelTwoGameOverOverlay.hidden = true;
+  prepareLevelTwo();
   setGameActive(true);
   gameplayCanvas?.focus({ preventScroll: true });
 }
@@ -1777,6 +1875,54 @@ function showLevelTwoNotification(message, severity) {
   }, 2600);
 }
 
+function showLevelTwoGameOver(reason) {
+  if (gameState.gameOver || !isLevelTwoSelected()) {
+    return;
+  }
+
+  const progress = puzzleManager.getProgress({
+    difficulty: difficultySelect.value,
+    level: window.LEVEL_TWO_DATA.id,
+  });
+  gameState.gameOver = true;
+  levelTwoGameOverReason.textContent = reason;
+  levelTwoGameOverScore.textContent = String(gameState.score);
+  levelTwoGameOverEnergy.textContent = `${gameState.levelTwoResources.energy}%`;
+  levelTwoGameOverAttempts.textContent =
+    `${gameState.levelTwoResources.attempts} / ${levelTwoStartingAttempts}`;
+  levelTwoGameOverProgress.textContent =
+    `${progress.completedCount} / ${progress.totalCount} puzzles completed`;
+
+  if (levelTwoNotificationTimeout) {
+    window.clearTimeout(levelTwoNotificationTimeout);
+    levelTwoNotificationTimeout = 0;
+  }
+  levelTwoNotification.hidden = true;
+  setGameActive(false);
+  levelTwoGameOverOverlay.hidden = false;
+  levelTwoGameOverOverlay.querySelector("#retry-level-two").focus({ preventScroll: true });
+}
+
+function handleIncorrectLevelTwoAnswer() {
+  gameState.levelTwoResources.attempts = Math.max(
+    0,
+    gameState.levelTwoResources.attempts - 1,
+  );
+  changeLevelTwoEnergy(-10);
+  if (gameState.gameOver) {
+    return;
+  }
+
+  if (gameState.levelTwoResources.attempts === 0) {
+    showLevelTwoGameOver("NO DEBUGGING ATTEMPTS REMAIN.");
+    return;
+  }
+
+  if (gameState.levelTwoResources.attempts === 1) {
+    showLevelTwoNotification("WARNING: 1 DEBUGGING ATTEMPT REMAINING.", "warning");
+  }
+}
+
 function toggleLevelTwoSwitch(switchItem) {
   const isNowOn = !gameState.levelTwoSystems[switchItem.system];
   gameState.levelTwoSystems[switchItem.system] = isNowOn;
@@ -1802,7 +1948,20 @@ function toggleLevelTwoSwitch(switchItem) {
       ? "AI CORE ACTIVATED — SYSTEM RESPONSE CONFIRMED."
       : "AI CORE OFFLINE.",
   };
-  showLevelTwoNotification(messages[switchItem.system], "success");
+  if (switchItem.system === "energy" && isNowOn) {
+    const resources = gameState.levelTwoResources;
+    if (!resources.energyRestorationUsed && resources.energy < levelTwoMaximumEnergy) {
+      const restored = changeLevelTwoEnergy(levelTwoGeneratorRestoreAmount);
+      resources.energyRestorationUsed = true;
+      showLevelTwoNotification(`ENERGY RESTORED +${restored}%. GENERATOR ONLINE.`, "success");
+    } else if (resources.energyRestorationUsed) {
+      showLevelTwoNotification("ENERGY GENERATOR ONLINE — RESTORATION ALREADY USED.", "warning");
+    } else {
+      showLevelTwoNotification("ENERGY GENERATOR ONLINE — ENERGY ALREADY FULL.", "success");
+    }
+  } else {
+    showLevelTwoNotification(messages[switchItem.system], "success");
+  }
 }
 
 function interactWithLevelTwo() {
@@ -1998,6 +2157,11 @@ function submitDebugAnswer(answer) {
   if (!result.isCorrect) {
     if (isLevelOneActive()) {
       gameState.incorrectAnswerCount += 1;
+    } else if (isLevelTwoActive()) {
+      terminalFeedback.textContent = "INCORRECT! That answer costs 1 attempt and 10% energy. Try again.";
+      terminalFeedback.className = "terminal-feedback is-incorrect";
+      handleIncorrectLevelTwoAnswer();
+      return;
     }
     terminalFeedback.textContent = "INCORRECT! That answer does not fix this error. Try again.";
     terminalFeedback.className = "terminal-feedback is-incorrect";
@@ -2005,6 +2169,9 @@ function submitDebugAnswer(answer) {
   }
 
   gameState.score += result.pointsAwarded;
+  if (isLevelTwoActive()) {
+    changeLevelTwoEnergy(5);
+  }
   if (isLevelOneActive() && gameState.currentTerminalId) {
     gameState.completedTerminalIds.add(gameState.currentTerminalId);
     updateLevelOneProgress();
@@ -2433,7 +2600,9 @@ window.addEventListener("keydown", (event) => {
         ? levelTwoIntroOverlay
         : !levelOneCompletionOverlay.hidden
           ? levelOneCompletionOverlay
-          : null;
+          : !levelTwoGameOverOverlay.hidden
+            ? levelTwoGameOverOverlay
+            : null;
 
   if (event.key === "Tab" && activeDialog) {
     trapFocusWithin(activeDialog, event);

@@ -166,8 +166,8 @@ the system status and the environment.
 
 This level builds on the beginner lab without relying on confusing instructions
 or surprise penalties. Switch puzzles and resource tracking were not
-implemented in Phase 02; the Phase 13 prototype adds system switches and
-conditional doors, while limited debugging resources remain future work.
+implemented in Phase 02; Phase 13 adds system switches and conditional doors,
+and Phase 14 adds a limited energy and debugging-attempt system for Level 2.
 
 ## 9. HUD design
 
@@ -192,10 +192,10 @@ These remain future features beyond the current Level 1 and Level 2 prototypes:
 
 - Expanded exploration, walking animation, and more interactive objects.
 - More interactive systems and varied puzzle rules.
-- Limited debugging resources and balancing.
-- Level progression and save data.
-- Timer, progress, and attempt tracking.
-- Pause, game over, and expanded victory behavior.
+- Further resource tuning and balancing.
+- Persistent level progression and saved progress.
+- Additional timers and expanded results for future levels.
+- Pause and victory behavior for Level 2.
 - Sound effects, music, and accessibility options.
 - More laboratories, puzzle variations, hints, and difficulty tuning.
 
@@ -245,14 +245,27 @@ limited resources, and new puzzles are not part of this phase.
 
 ## 12. Phase 13 Level 2 interactions
 
-Level 2 now has Power, Security, Energy, and AI Core switches. Press **E**
+Level 2 has Power, Security, Energy, and AI Core switches. Press **E**
 near a switch to toggle it and see the updated status panel and feedback.
 Power opens the first bulkhead; Power, Security, and Energy together open
 the second. Closed doors block movement and slide open or closed as their
 requirements change. Activating the AI Core adds a short visual pulse.
 No local sound assets are present, so switch interactions are visual only.
 Level 1, the existing Level 2 terminal, and the Level 2 introduction remain
-unchanged. Limited resources and new puzzles are not part of this phase.
+unchanged.
+
+## 13. Phase 14 Level 2 resources
+
+Level 2 starts with 100% energy and five debugging attempts per run. An
+incorrect answer removes 10% energy and one attempt; a correct answer awards
+the existing puzzle points and restores 5% energy. Energy is clamped between
+zero and 100%. The Energy Switch can restore 25% once per run when energy is
+below full. The HUD changes from cyan to orange below 30%, and red below 15%;
+one remaining attempt also produces a warning. Reaching zero energy or
+exhausting attempts pauses play and opens a Game Over screen with retry and
+Main Menu choices. Retry resets Level 2 resources, switches, and doors while
+preserving already-earned score and puzzle completion. Level 1 remains an
+unlimited-attempt practice level.
 
 ## Phase 02 scope
 
