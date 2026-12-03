@@ -16,7 +16,8 @@ unlimited attempts, and a performance rating. Completing Level 1 unlocks Level
 2, which now has a distinct three-section Advanced Cyber Laboratory
 environment. Phase 13 adds four togglable system switches, status feedback,
 and doors that animate and open when their required systems are online. Phase
-14 adds Level 2 energy and limited debugging attempts; Level 1 remains an
+14 adds Level 2 energy and limited debugging attempts; Phase 15 adds the Cyber
+Virus, energy hazards, and solid server racks. Level 1 remains an
 unlimited-attempt practice level. New Level 2 puzzles remain future work.
 
 ## Project files
@@ -25,7 +26,7 @@ unlimited-attempt practice level. New Level 2 puzzles remain future work.
 - `css/style.css` — responsive cyber-tech styling, canvas placement, menu transitions, and terminal interface.
 - `js/main.js` — switches menu screens, animates DebugBot, handles movement and Level 2 systems, and connects the terminal UI to puzzle management.
 - `js/level-one.js` — defines the Beginner Cyber Lab spawn, terminals, obstacles, and objective.
-- `js/level-two.js` — defines the Advanced Cyber Laboratory sections, switches, doors, starting position, and introduction.
+- `js/level-two.js` — defines Level 2 sections, switches, doors, solid server racks, hazards, starting position, and introduction.
 - `js/debug-questions.js` — stores the Phase 08 questions and added puzzles, grouped by difficulty, level, and category.
 - `js/puzzle-manager.js` — validates puzzle data, selects random uncompleted puzzles, checks answers, tracks progress, and calculates rewards.
 - `assets/images/` — reserved for image assets in a future phase.
@@ -61,3 +62,5 @@ Phase 13 adds the Power, Security, Energy, and AI Core switches, interactive
 status feedback, and conditional animated doors. Level 1 remains unchanged.
 Phase 14 adds a 100% energy meter, five Level 2 debugging attempts, generator
 restoration, resource warnings, and a retryable game-over screen.
+Phase 15 adds the patrolling Cyber Virus, electric floor, laser barrier, moving
+energy field, hazard cooldown and damage feedback, and server-rack collisions.

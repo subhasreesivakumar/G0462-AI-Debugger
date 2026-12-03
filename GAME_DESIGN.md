@@ -267,6 +267,17 @@ Main Menu choices. Retry resets Level 2 resources, switches, and doors while
 preserving already-earned score and puzzle completion. Level 1 remains an
 unlimited-attempt practice level.
 
+## 14. Phase 15 Level 2 hazards
+
+The Advanced Cyber Laboratory now has a patrolling Cyber Virus, a live electric
+floor section, a laser barrier, and a moving energy field. Red warning labels
+and pulsing effects identify the danger zones. Touching a hazard drains 15%
+energy; a shared damage cooldown and brief DebugBot flash prevent continuous
+damage while contact persists. Server racks block movement, while a lower
+maintenance lane keeps the existing switches and routes accessible. Hazards
+are limited to Level 2, and opening its debug terminal pauses hazard movement
+and damage.
+
 ## Phase 02 scope
 
 Phase 02 defines the concept and design only. Later phases add the menu,

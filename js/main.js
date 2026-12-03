@@ -33,6 +33,15 @@ const gameState = {
     attempts: 5,
     energyRestorationUsed: false,
   },
+  levelTwoHazards: {
+    cyberVirusX: 0,
+    cyberVirusDirection: 1,
+    movingEnergyX: 0,
+    movingEnergyDirection: 1,
+    damageCooldownUntil: 0,
+    damageFlashStartedAt: 0,
+    damageFlashUntil: 0,
+  },
   aiCoreActivationFlashUntil: 0,
 };
 const levelOneCompletionBonus = 100;
@@ -1380,7 +1389,7 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false) {
     gameControlCopy.textContent = isVisible
       ? "Arrow keys / W, A, S, D to move. Find all three terminals, press E, and repair the corrupted code."
       : isLevelTwoVisible
-        ? "Move with arrows / W, A, S, D. Wrong answers cost 10% energy and 1 attempt; correct fixes restore 5%. The Energy Switch restores 25% once per run."
+        ? "Move with arrows / W, A, S, D. Avoid the Cyber Virus and marked hazards; contact costs 15% energy. Wrong answers cost 10% energy and 1 attempt."
         : "Arrow keys / W, A, S, D to move. Reach the terminal, press E, and solve its debugging puzzle.";
   }
   if (gameplayCanvas) {
@@ -1389,13 +1398,13 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false) {
       isVisible
         ? "Beginner Cyber Lab. Move DebugBot using arrow keys or W, A, S, D. Find three terminals and press E nearby."
         : isLevelTwoVisible
-          ? "Advanced Cyber Laboratory. Move with arrow keys or W, A, S, D. Press E near system switches and the debug terminal; doors open when requirements are met."
+          ? "Advanced Cyber Laboratory. Avoid the Cyber Virus and marked energy hazards; contact drains energy. Press E near switches and the debug terminal."
           : "Laboratory preview. Move DebugBot using arrow keys or W, A, S, D. Approach the debug terminal and press E.",
     );
     gameplayCanvas.textContent = isVisible
       ? "Move DebugBot using the arrow keys or W, A, S, D. Find three terminals and press E nearby."
       : isLevelTwoVisible
-        ? "Explore the Server Room, Energy Control Room, and Main AI Core. Wrong answers cost energy and attempts; correct fixes restore energy. The Energy Switch restores 25% once per run."
+        ? "Explore all three lab sections. Avoid the Cyber Virus and red hazard zones; contact costs 15% energy. The Energy Switch restores energy once per run."
         : "Move DebugBot using the arrow keys or W, A, S, D. Approach the debug terminal and press E.";
   }
 
@@ -1419,6 +1428,7 @@ function prepareLevelTwo() {
     id: door.id,
     openAmount: 0,
   }));
+  resetLevelTwoHazards();
   gameState.gameOver = false;
   resetLevelTwoResources();
   gameState.aiCoreActivationFlashUntil = 0;
@@ -2282,6 +2292,163 @@ function drawLevelOneTerminals(context, timestamp) {
   });
 }
 
+function drawLevelTwoHazardWarning(context, x, y, label, timestamp) {
+  const pulse = 0.68 + Math.sin(timestamp * 0.006 + x) * 0.2;
+  context.save();
+  context.globalAlpha = pulse;
+  context.fillStyle = "#ff5364";
+  context.shadowColor = "#ff5364";
+  context.shadowBlur = 10;
+  context.font = "bold 8px Consolas, monospace";
+  context.textAlign = "center";
+  context.fillText(`! ${label} !`, x, y);
+  context.restore();
+}
+
+function drawLevelTwoHazards(context, timestamp) {
+  const { cyberVirus, electricFloor, laserBarrier, movingEnergy } =
+    window.LEVEL_TWO_DATA.hazards;
+  const pulse = 0.65 + Math.sin(timestamp * 0.008) * 0.25;
+
+  context.save();
+  context.shadowColor = "#ff5364";
+  context.shadowBlur = 12;
+  context.fillStyle = "rgba(255, 83, 100, 0.2)";
+  context.fillRect(electricFloor.x, electricFloor.y, electricFloor.width, electricFloor.height);
+  context.globalAlpha = pulse;
+  context.fillStyle = "#ff5364";
+  context.fillRect(electricFloor.x, electricFloor.y + 2, electricFloor.width, 3);
+  context.beginPath();
+  context.rect(electricFloor.x, electricFloor.y, electricFloor.width, electricFloor.height);
+  context.clip();
+  context.strokeStyle = "rgba(255, 159, 173, 0.9)";
+  context.lineWidth = 3;
+  for (let stripeX = electricFloor.x - 20; stripeX < electricFloor.x + electricFloor.width + 20; stripeX += 18) {
+    context.beginPath();
+    context.moveTo(stripeX, electricFloor.y + electricFloor.height);
+    context.lineTo(stripeX + 28, electricFloor.y);
+    context.stroke();
+  }
+  context.restore();
+  drawLevelTwoHazardWarning(
+    context,
+    electricFloor.x + electricFloor.width / 2,
+    electricFloor.y - 7,
+    electricFloor.label,
+    timestamp,
+  );
+
+  context.save();
+  context.fillStyle = "#151a2b";
+  context.fillRect(laserBarrier.x - 8, laserBarrier.y - 8, laserBarrier.width + 16, 8);
+  context.fillRect(
+    laserBarrier.x - 8,
+    laserBarrier.y + laserBarrier.height,
+    laserBarrier.width + 16,
+    8,
+  );
+  context.shadowColor = "#ff315e";
+  context.shadowBlur = 18;
+  context.globalAlpha = pulse;
+  context.fillStyle = "#ff5364";
+  context.fillRect(laserBarrier.x + 5, laserBarrier.y, 4, laserBarrier.height);
+  context.globalAlpha = 0.65;
+  context.fillStyle = "#ffd1d7";
+  context.fillRect(laserBarrier.x + 6, laserBarrier.y, 2, laserBarrier.height);
+  context.restore();
+  drawLevelTwoHazardWarning(
+    context,
+    laserBarrier.x + laserBarrier.width / 2,
+    laserBarrier.y - 15,
+    laserBarrier.label,
+    timestamp,
+  );
+
+  const energyX = gameState.levelTwoHazards.movingEnergyX;
+  const energyCenterX = energyX + movingEnergy.width / 2;
+  const energyCenterY = movingEnergy.y + movingEnergy.height / 2;
+  context.save();
+  context.translate(energyCenterX, energyCenterY);
+  context.rotate(reducedMotion.matches ? 0 : timestamp * 0.0015);
+  context.shadowColor = "#a879ff";
+  context.shadowBlur = 18;
+  context.strokeStyle = "#a879ff";
+  context.lineWidth = 4;
+  context.beginPath();
+  context.ellipse(0, 0, movingEnergy.width * 0.42, movingEnergy.height * 0.3, 0, 0, Math.PI * 2);
+  context.stroke();
+  context.strokeStyle = "#48e0dc";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.ellipse(0, 0, movingEnergy.width * 0.3, movingEnergy.height * 0.43, 0, 0, Math.PI * 2);
+  context.stroke();
+  context.fillStyle = "#d8c8ff";
+  context.beginPath();
+  context.arc(0, 0, 8 + pulse * 3, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+  drawLevelTwoHazardWarning(
+    context,
+    energyCenterX,
+    movingEnergy.y - 8,
+    movingEnergy.label,
+    timestamp,
+  );
+
+  const virusX = gameState.levelTwoHazards.cyberVirusX;
+  const bob = reducedMotion.matches ? 0 : Math.sin(timestamp * 0.008) * 3;
+  const virusCenterX = virusX + cyberVirus.width / 2;
+  const virusCenterY = cyberVirus.y + cyberVirus.height / 2 + bob;
+  context.save();
+  context.translate(virusCenterX, virusCenterY);
+  context.rotate(reducedMotion.matches ? 0 : Math.sin(timestamp * 0.002) * 0.08);
+  context.shadowColor = "#ff315e";
+  context.shadowBlur = 18;
+  context.fillStyle = "#6b174c";
+  context.strokeStyle = "#d944ff";
+  context.lineWidth = 2;
+  context.beginPath();
+  for (let spike = 0; spike < 12; spike += 1) {
+    const angle = (Math.PI * 2 * spike) / 12;
+    const radius = spike % 2 === 0 ? 25 : 19;
+    const pointX = Math.cos(angle) * radius;
+    const pointY = Math.sin(angle) * radius;
+    if (spike === 0) {
+      context.moveTo(pointX, pointY);
+    } else {
+      context.lineTo(pointX, pointY);
+    }
+  }
+  context.closePath();
+  context.fill();
+  context.stroke();
+  context.shadowBlur = 0;
+  context.fillStyle = "#22112e";
+  context.beginPath();
+  context.arc(0, 0, 15, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#ff7180";
+  context.beginPath();
+  context.arc(-6, -3, 3, 0, Math.PI * 2);
+  context.arc(6, -3, 3, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#ff7180";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(-6, 6);
+  context.lineTo(0, 9);
+  context.lineTo(6, 6);
+  context.stroke();
+  context.restore();
+  drawLevelTwoHazardWarning(
+    context,
+    virusCenterX,
+    cyberVirus.y - 7,
+    cyberVirus.label,
+    timestamp,
+  );
+}
+
 function drawPlayer(timestamp = performance.now()) {
   if (!gameplayCanvas || !gameplayContext) {
     return;
@@ -2306,8 +2473,34 @@ function drawPlayer(timestamp = performance.now()) {
   if (isLevelOneActive()) {
     drawLevelOneEnvironment(gameplayContext);
     drawLevelOneTerminals(gameplayContext, timestamp);
+  } else if (isLevelTwoActive()) {
+    drawLevelTwoHazards(gameplayContext, timestamp);
+    drawDebugTerminal(gameplayContext, timestamp);
   } else {
     drawDebugTerminal(gameplayContext, timestamp);
+  }
+
+  const damageState = gameState.levelTwoHazards;
+  const isTakingDamage = isLevelTwoSelected() && timestamp < damageState.damageFlashUntil;
+  if (isTakingDamage) {
+    const flashIsVisible = Math.floor((timestamp - damageState.damageFlashStartedAt) / 90) % 2 === 0;
+    if (flashIsVisible) {
+      gameplayContext.save();
+      gameplayContext.globalAlpha = 0.7;
+      gameplayContext.strokeStyle = "#ff5364";
+      gameplayContext.shadowColor = "#ff5364";
+      gameplayContext.shadowBlur = 16;
+      gameplayContext.lineWidth = 4;
+      gameplayContext.strokeRect(
+        gameState.x + 29,
+        gameState.y + 22,
+        robotWidth - 58,
+        robotHeight - 38,
+      );
+      gameplayContext.restore();
+    } else {
+      gameplayContext.globalAlpha = 0.35;
+    }
   }
   gameplayContext.drawImage(
     debugBotCanvas,
@@ -2316,6 +2509,7 @@ function drawPlayer(timestamp = performance.now()) {
     robotWidth,
     robotHeight,
   );
+  gameplayContext.globalAlpha = 1;
 }
 
 // Keep the game view aligned with the same proportional crop as the backdrop.
@@ -2383,6 +2577,119 @@ function collidesWithLevelOneObstacle(playerX, playerY) {
     playerY < obstacle.y + obstacle.height &&
     playerBottom > obstacle.y
   ));
+}
+
+function collidesWithLevelTwoSolidObjects(playerX, playerY) {
+  const playerRight = playerX + robotWidth;
+  const playerBottom = playerY + robotHeight;
+
+  return window.LEVEL_TWO_DATA.solidObjects.some((object) => (
+    playerX < object.x + object.width &&
+    playerRight > object.x &&
+    playerY < object.y + object.height &&
+    playerBottom > object.y
+  ));
+}
+
+function resetLevelTwoHazards() {
+  const { cyberVirus, movingEnergy } = window.LEVEL_TWO_DATA.hazards;
+  gameState.levelTwoHazards.cyberVirusX = cyberVirus.minX;
+  gameState.levelTwoHazards.cyberVirusDirection = 1;
+  gameState.levelTwoHazards.movingEnergyX = movingEnergy.minX;
+  gameState.levelTwoHazards.movingEnergyDirection = 1;
+  gameState.levelTwoHazards.damageCooldownUntil = 0;
+  gameState.levelTwoHazards.damageFlashStartedAt = 0;
+  gameState.levelTwoHazards.damageFlashUntil = 0;
+}
+
+function advanceLevelTwoPatrol(currentX, direction, deltaSeconds, patrol) {
+  const nextX = currentX + direction * patrol.speed * deltaSeconds;
+  if (nextX <= patrol.minX) {
+    return { x: patrol.minX, direction: 1 };
+  }
+  if (nextX >= patrol.maxX) {
+    return { x: patrol.maxX, direction: -1 };
+  }
+  return { x: nextX, direction };
+}
+
+function updateLevelTwoHazards(deltaSeconds) {
+  if (!isLevelTwoActive() || gameState.terminalOpen) {
+    return;
+  }
+
+  const { cyberVirus, movingEnergy } = window.LEVEL_TWO_DATA.hazards;
+  const virusPosition = advanceLevelTwoPatrol(
+    gameState.levelTwoHazards.cyberVirusX,
+    gameState.levelTwoHazards.cyberVirusDirection,
+    deltaSeconds,
+    cyberVirus,
+  );
+  gameState.levelTwoHazards.cyberVirusX = virusPosition.x;
+  gameState.levelTwoHazards.cyberVirusDirection = virusPosition.direction;
+
+  const energyPosition = advanceLevelTwoPatrol(
+    gameState.levelTwoHazards.movingEnergyX,
+    gameState.levelTwoHazards.movingEnergyDirection,
+    deltaSeconds,
+    movingEnergy,
+  );
+  gameState.levelTwoHazards.movingEnergyX = energyPosition.x;
+  gameState.levelTwoHazards.movingEnergyDirection = energyPosition.direction;
+}
+
+function checkLevelTwoHazardCollisions(timestamp) {
+  if (
+    !isLevelTwoActive() ||
+    gameState.terminalOpen ||
+    timestamp < gameState.levelTwoHazards.damageCooldownUntil
+  ) {
+    return;
+  }
+
+  const { cyberVirus, electricFloor, laserBarrier, movingEnergy } =
+    window.LEVEL_TWO_DATA.hazards;
+  const hazards = [
+    {
+      label: cyberVirus.label,
+      x: gameState.levelTwoHazards.cyberVirusX,
+      y: cyberVirus.y,
+      width: cyberVirus.width,
+      height: cyberVirus.height,
+    },
+    electricFloor,
+    laserBarrier,
+    {
+      label: movingEnergy.label,
+      x: gameState.levelTwoHazards.movingEnergyX,
+      y: movingEnergy.y,
+      width: movingEnergy.width,
+      height: movingEnergy.height,
+    },
+  ];
+  const playerRight = gameState.x + robotWidth;
+  const playerBottom = gameState.y + robotHeight;
+  const contactedHazard = hazards.find((hazard) => (
+    gameState.x < hazard.x + hazard.width &&
+    playerRight > hazard.x &&
+    gameState.y < hazard.y + hazard.height &&
+    playerBottom > hazard.y
+  ));
+
+  if (!contactedHazard) {
+    return;
+  }
+
+  gameState.levelTwoHazards.damageCooldownUntil = timestamp + 1200;
+  gameState.levelTwoHazards.damageFlashStartedAt = timestamp;
+  gameState.levelTwoHazards.damageFlashUntil = timestamp + 720;
+  changeLevelTwoEnergy(-15);
+  if (!gameState.gameOver) {
+    showLevelTwoNotification(
+      `${contactedHazard.label} CONTACT — 15% ENERGY LOST.`,
+      "error",
+    );
+  }
 }
 
 function collidesWithLevelTwoDoor(playerX, playerY) {
@@ -2472,14 +2779,20 @@ function updatePlayer(deltaSeconds) {
   const xBlockedByLevelOne = isLevelOneActive() &&
     collidesWithLevelOneObstacle(nextX, gameState.y);
   const xBlockedByLevelTwo = isLevelTwoActive() &&
-    collidesWithLevelTwoDoor(nextX, gameState.y);
+    (
+      collidesWithLevelTwoDoor(nextX, gameState.y) ||
+      collidesWithLevelTwoSolidObjects(nextX, gameState.y)
+    );
   if (!xBlockedByLevelOne && !xBlockedByLevelTwo) {
     gameState.x = nextX;
   }
   const yBlockedByLevelOne = isLevelOneActive() &&
     collidesWithLevelOneObstacle(gameState.x, nextY);
   const yBlockedByLevelTwo = isLevelTwoActive() &&
-    collidesWithLevelTwoDoor(gameState.x, nextY);
+    (
+      collidesWithLevelTwoDoor(gameState.x, nextY) ||
+      collidesWithLevelTwoSolidObjects(gameState.x, nextY)
+    );
   if (!yBlockedByLevelOne && !yBlockedByLevelTwo) {
     gameState.y = nextY;
   }
@@ -2498,7 +2811,9 @@ function runGameFrame(timestamp) {
 
   updateLevelOneTimer(timestamp);
   updateLevelTwoDoors(deltaSeconds);
+  updateLevelTwoHazards(deltaSeconds);
   updatePlayer(deltaSeconds);
+  checkLevelTwoHazardCollisions(timestamp);
   drawDebugBot(timestamp);
   if (reducedMotion.matches && (isLevelOneActive() || isLevelTwoActive())) {
     redrawGameBackground();
