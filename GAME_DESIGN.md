@@ -155,8 +155,9 @@ accents and more interconnected systems. Players must pay attention to both
 the system status and the environment.
 
 - Present more complex system errors that require multiple reasoning steps.
-- Add environmental switches that change which systems are powered or
-  accessible.
+- Use environmental switches that change which systems are powered or
+  accessible. The Phase 13 prototype implements four system switches and
+  conditional doors.
 - Give the player a limited number of debugging attempts or tools. The exact
   resource and amount should be balanced during gameplay development.
 - Explain the resource limit before the player commits to an action.
@@ -164,8 +165,9 @@ the system status and the environment.
   designed retry options.
 
 This level builds on the beginner lab without relying on confusing instructions
-or surprise penalties. Switch puzzles, resource tracking, and their rules are
-not implemented in Phase 02.
+or surprise penalties. Switch puzzles and resource tracking were not
+implemented in Phase 02; the Phase 13 prototype adds system switches and
+conditional doors, while limited debugging resources remain future work.
 
 ## 9. HUD design
 
@@ -186,11 +188,11 @@ experience.
 
 ## 10. Future gameplay features
 
-These remain future features beyond the current playable Level 1:
+These remain future features beyond the current Level 1 and Level 2 prototypes:
 
 - Expanded exploration, walking animation, and more interactive objects.
 - More interactive systems and varied puzzle rules.
-- Environmental switches and limited debugging resources.
+- Limited debugging resources and balancing.
 - Level progression and save data.
 - Timer, progress, and attempt tracking.
 - Pause, game over, and expanded victory behavior.
@@ -240,6 +242,17 @@ generators and warning indicators, and a cyan/red Main AI Core. Animated
 lighting and particles use original Canvas shapes. Level 2 has an introduction
 screen and reuses the existing movement and terminal systems; switches,
 limited resources, and new puzzles are not part of this phase.
+
+## 12. Phase 13 Level 2 interactions
+
+Level 2 now has Power, Security, Energy, and AI Core switches. Press **E**
+near a switch to toggle it and see the updated status panel and feedback.
+Power opens the first bulkhead; Power, Security, and Energy together open
+the second. Closed doors block movement and slide open or closed as their
+requirements change. Activating the AI Core adds a short visual pulse.
+No local sound assets are present, so switch interactions are visual only.
+Level 1, the existing Level 2 terminal, and the Level 2 introduction remain
+unchanged. Limited resources and new puzzles are not part of this phase.
 
 ## Phase 02 scope
 

@@ -14,15 +14,17 @@ puzzle manager supplies the existing JavaScript challenges and shared score.
 The Level 1 results screen reports score, completion time, puzzles solved,
 unlimited attempts, and a performance rating. Completing Level 1 unlocks Level
 2, which now has a distinct three-section Advanced Cyber Laboratory
-environment; its switches and other advanced mechanics are not implemented.
+environment. Phase 13 adds four togglable system switches, status feedback,
+and doors that animate and open when their required systems are online.
+Limited debugging resources and new Level 2 puzzles remain future work.
 
 ## Project files
 
 - `index.html` — the page structure, menu screens, gameplay HUD, debug-terminal dialog, and linked canvases.
 - `css/style.css` — responsive cyber-tech styling, canvas placement, menu transitions, and terminal interface.
-- `js/main.js` — switches menu screens, animates DebugBot, runs movement, and connects the terminal UI to puzzle management.
+- `js/main.js` — switches menu screens, animates DebugBot, handles movement and Level 2 interactions, and connects the terminal UI to puzzle management.
 - `js/level-one.js` — defines the Beginner Cyber Lab spawn, terminals, obstacles, and objective.
-- `js/level-two.js` — defines the Advanced Cyber Laboratory sections, starting position, and introduction.
+- `js/level-two.js` — defines the Advanced Cyber Laboratory sections, switches, doors, starting position, and introduction.
 - `js/debug-questions.js` — stores the Phase 08 questions and added puzzles, grouped by difficulty, level, and category.
 - `js/puzzle-manager.js` — validates puzzle data, selects random uncompleted puzzles, checks answers, tracks progress, and calculates rewards.
 - `assets/images/` — reserved for image assets in a future phase.
@@ -50,6 +52,9 @@ Phase 07 adds the interactive terminal, and Phase 08 adds five debugging
 questions. Phase 09 adds randomized puzzle management. Phase 10 makes the
 Beginner Cyber Lab playable with three terminals, obstacles, progress, and a
 completion/restart flow. Phase 11 adds timed results, a completion bonus, and
-retry/menu/continue actions. Level 2 gameplay, enemies, and saved progression
-remain future work. Phase 12 adds the unlock-gated Level 2 introduction and its
-animated Server Room, Energy Control Room, and Main AI Core environment.
+retry/menu/continue actions. Full Level 2 puzzle gameplay, enemies, and saved
+progression remain future work. Phase 12 adds the unlock-gated Level 2
+introduction and its animated Server Room, Energy Control Room, and Main AI
+Core environment.
+Phase 13 adds the Power, Security, Energy, and AI Core switches, interactive
+status feedback, and conditional animated doors. Level 1 remains unchanged.

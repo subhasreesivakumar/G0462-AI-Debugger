@@ -163,6 +163,15 @@
               <p class="game-timer" id="level-one-timer-panel" hidden>ELAPSED <strong id="level-one-timer-value">00:00</strong></p>
               <button class="game-exit" type="button" data-screen-target="main-menu">EXIT TO MENU</button>
             </header>
+            <section class="level-two-systems-panel" id="level-two-systems-panel" aria-label="Laboratory system status" hidden>
+              <p class="level-two-systems-title">LAB SYSTEM STATUS</p>
+              <dl>
+                <div><dt>POWER</dt><dd id="level-two-power-status" class="is-off">OFFLINE</dd></div>
+                <div><dt>SECURITY</dt><dd id="level-two-security-status" class="is-off">OFFLINE</dd></div>
+                <div><dt>ENERGY</dt><dd id="level-two-energy-status" class="is-off">OFFLINE</dd></div>
+                <div><dt>AI CORE</dt><dd id="level-two-core-status" class="is-off">OFFLINE</dd></div>
+              </dl>
+            </section>
             <section class="level-objective-panel" id="level-one-hud" aria-label="Level objective and terminal progress" hidden>
               <p class="level-objective-kicker">LEVEL OBJECTIVE</p>
               <p class="level-objective-copy" id="level-objective-text">Find and fix all 3 corrupted terminals.</p>
@@ -188,6 +197,7 @@
                 <kbd id="terminal-prompt-key">E</kbd>
                 <span id="terminal-prompt-action">to Debug</span>
               </p>
+              <p id="level-two-notification" class="level-two-notification" role="status" aria-live="polite" hidden></p>
               <footer class="game-controls">
                 <div>
                   <p class="game-control-title">MOVE DEBUGBOT</p>
@@ -220,7 +230,7 @@
               <h2 id="level-two-intro-title">Advanced Cyber Laboratory</h2>
               <p id="level-two-introduction"></p>
               <p class="level-message-objective">Explore the Server Room, Energy Control Room, and Main AI Core.</p>
-              <p class="level-message-controls">Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys. Press <kbd>E</kbd> near the debug terminal.</p>
+              <p class="level-message-controls">Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys. Press <kbd>E</kbd> near a system switch or the debug terminal. Doors open when their required systems are online.</p>
               <button class="level-action-button" id="begin-level-two" type="button">ENTER LAB</button>
             </section>
           </div>

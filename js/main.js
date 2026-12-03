@@ -20,11 +20,20 @@ const gameState = {
   incorrectAnswerCount: 0,
   completionBonus: 0,
   levelTwoUnlocked: false,
+  levelTwoSystems: {
+    power: false,
+    security: false,
+    energy: false,
+    aiCore: false,
+  },
+  levelTwoDoors: [],
+  aiCoreActivationFlashUntil: 0,
 };
 const levelOneCompletionBonus = 100;
 let gameFrameId = 0;
 let previousGameFrameTime = 0;
 let redrawGameBackground = () => {};
+let levelTwoNotificationTimeout = 0;
 
 function showScreen(screenName) {
   let activeScreen;
@@ -58,6 +67,9 @@ function showScreen(screenName) {
   setLevelOneInterface(isLevelOneEntry, isLevelTwoEntry);
   if (isLevelOneEntry) {
     prepareLevelOne();
+  }
+  if (isLevelTwoEntry) {
+    prepareLevelTwo();
   }
   setGameActive(screenName === "game" && !isLevelOneEntry && !isLevelTwoEntry);
   levelOneIntroOverlay.hidden = !isLevelOneEntry;
@@ -562,7 +574,9 @@ if (backgroundCanvas && backgroundContext) {
   }
 
   function drawLevelTwoGenerator(centerX, centerY, time, offset) {
-    const pulse = 0.55 + (Math.sin(time * 0.003 + offset) + 1) * 0.18;
+    const energyActive = gameState.levelTwoSystems.energy;
+    const pulse = (0.55 + (Math.sin(time * 0.003 + offset) + 1) * 0.18) *
+      (energyActive ? 1 : 0.22);
 
     backgroundContext.save();
     backgroundContext.fillStyle = "#151a31";
@@ -585,17 +599,19 @@ if (backgroundCanvas && backgroundContext) {
     backgroundContext.globalAlpha = 1;
     backgroundContext.shadowBlur = 0;
     backgroundContext.fillStyle = "#ff5364";
-    backgroundContext.globalAlpha = Math.sin(time * 0.004 + offset) > -0.2 ? 0.95 : 0.2;
+    backgroundContext.globalAlpha = gameState.levelTwoSystems.security
+      ? Math.sin(time * 0.004 + offset) > -0.2 ? 0.95 : 0.2
+      : 0.12;
     backgroundContext.beginPath();
     backgroundContext.arc(centerX, centerY + 66, 4, 0, Math.PI * 2);
     backgroundContext.fill();
     backgroundContext.restore();
   }
 
-  function drawLevelTwoWarning(x, y, time, label) {
+  function drawLevelTwoWarning(x, y, time, label, isActive) {
     const isLit = Math.sin(time * 0.004 + x) > -0.3;
     backgroundContext.save();
-    backgroundContext.globalAlpha = isLit ? 0.95 : 0.28;
+    backgroundContext.globalAlpha = isActive ? isLit ? 0.95 : 0.28 : 0.2;
     backgroundContext.shadowColor = "#ff5364";
     backgroundContext.shadowBlur = 10;
     backgroundContext.fillStyle = "#ff5364";
@@ -636,15 +652,90 @@ if (backgroundCanvas && backgroundContext) {
     backgroundContext.restore();
   }
 
+  function drawLevelTwoSwitch(switchItem, time) {
+    const isOn = gameState.levelTwoSystems[switchItem.system];
+    const accent = switchItem.system === "security" ? "#ff5364" : "#48e0dc";
+    const x = switchItem.x;
+    const y = switchItem.y;
+    const pulse = 0.7 + Math.sin(time * 0.004 + x) * 0.18;
+
+    backgroundContext.save();
+    backgroundContext.fillStyle = "#101a2d";
+    backgroundContext.fillRect(x - 34, y - 70, 68, 80);
+    backgroundContext.strokeStyle = isOn ? accent : "rgba(120, 146, 177, 0.5)";
+    backgroundContext.lineWidth = 2;
+    backgroundContext.strokeRect(x - 34, y - 70, 68, 80);
+    backgroundContext.fillStyle = "#1c2940";
+    backgroundContext.fillRect(x - 27, y - 61, 54, 28);
+    backgroundContext.fillStyle = isOn ? accent : "#61718a";
+    backgroundContext.globalAlpha = isOn ? pulse : 0.55;
+    backgroundContext.shadowColor = accent;
+    backgroundContext.shadowBlur = isOn ? 16 : 0;
+    backgroundContext.fillRect(x - 22, y - 56, 44, 4);
+    backgroundContext.globalAlpha = 1;
+    backgroundContext.shadowBlur = 0;
+    backgroundContext.fillStyle = "#d6e5f4";
+    backgroundContext.font = "bold 8px Consolas, monospace";
+    backgroundContext.textAlign = "center";
+    backgroundContext.fillText(switchItem.label, x, y - 40);
+    backgroundContext.fillStyle = isOn ? "#7cffbf" : "#ff7180";
+    backgroundContext.font = "bold 9px Consolas, monospace";
+    backgroundContext.fillText(isOn ? "ON" : "OFF", x, y - 16);
+    backgroundContext.fillStyle = "#34445d";
+    backgroundContext.fillRect(x - 4, y - 9, 8, 24);
+    backgroundContext.fillStyle = isOn ? accent : "#718199";
+    backgroundContext.fillRect(x - 11, y - (isOn ? 12 : 1), 22, 7);
+    backgroundContext.fillStyle = "#26354c";
+    backgroundContext.fillRect(x - 42, y + 10, 84, 7);
+    backgroundContext.restore();
+  }
+
+  function drawLevelTwoDoor(door, time) {
+    const openAmount = getLevelTwoDoorOpenAmount(door.id);
+    const systemsOnline = areLevelTwoDoorRequirementsMet(door);
+    const panelWidth = door.width / 2;
+    const leftPanelX = door.x - panelWidth - openAmount * panelWidth;
+    const rightPanelX = door.x + openAmount * panelWidth;
+    const accent = systemsOnline ? "#48e0dc" : "#ff5364";
+    const panelGradient = backgroundContext.createLinearGradient(door.x, door.y, door.x, door.y + door.height);
+    panelGradient.addColorStop(0, "#35445d");
+    panelGradient.addColorStop(0.5, "#172338");
+    panelGradient.addColorStop(1, "#0b1322");
+
+    backgroundContext.save();
+    backgroundContext.fillStyle = "#070c17";
+    backgroundContext.fillRect(door.x - door.width / 2 - 8, door.y - 7, door.width + 16, door.height + 14);
+    backgroundContext.strokeStyle = accent;
+    backgroundContext.lineWidth = 2;
+    backgroundContext.strokeRect(door.x - door.width / 2 - 8, door.y - 7, door.width + 16, door.height + 14);
+    [leftPanelX, rightPanelX].forEach((panelX) => {
+      backgroundContext.fillStyle = panelGradient;
+      backgroundContext.fillRect(panelX, door.y, panelWidth, door.height);
+      backgroundContext.strokeStyle = "rgba(156, 185, 218, 0.55)";
+      backgroundContext.strokeRect(panelX + 5, door.y + 8, panelWidth - 10, door.height - 16);
+      backgroundContext.fillStyle = accent;
+      backgroundContext.globalAlpha = systemsOnline ? 0.8 : Math.sin(time * 0.004) > 0 ? 0.9 : 0.28;
+      backgroundContext.fillRect(panelX + panelWidth / 2 - 2, door.y + 22, 4, door.height - 44);
+    });
+    backgroundContext.globalAlpha = 1;
+    backgroundContext.fillStyle = "#d4e5f5";
+    backgroundContext.font = "bold 8px Consolas, monospace";
+    backgroundContext.textAlign = "center";
+    backgroundContext.fillText(systemsOnline ? "UNLOCKED" : "LOCKED", door.x, door.y - 15);
+    backgroundContext.restore();
+  }
+
   function drawLevelTwoCore(time) {
     const centerX = 1065;
     const centerY = 346;
-    const pulse = 0.75 + Math.sin(time * 0.002) * 0.12;
+    const isActive = gameState.levelTwoSystems.aiCore;
+    const isActivating = performance.now() < gameState.aiCoreActivationFlashUntil;
+    const pulse = 0.75 + Math.sin(time * 0.002) * 0.12 + (isActive ? 0.2 : 0);
 
     backgroundContext.save();
     backgroundContext.translate(centerX, centerY);
-    backgroundContext.shadowColor = "#48e0dc";
-    backgroundContext.shadowBlur = 28;
+    backgroundContext.shadowColor = isActivating ? "#a879ff" : "#48e0dc";
+    backgroundContext.shadowBlur = isActivating ? 52 : isActive ? 38 : 28;
     backgroundContext.globalAlpha = pulse;
     backgroundContext.strokeStyle = "#48e0dc";
     backgroundContext.lineWidth = 4;
@@ -667,6 +758,14 @@ if (backgroundCanvas && backgroundContext) {
     backgroundContext.beginPath();
     backgroundContext.arc(0, 0, 76, 0, Math.PI * 2);
     backgroundContext.fill();
+    if (isActive) {
+      backgroundContext.globalAlpha = isActivating ? 1 : 0.68;
+      backgroundContext.strokeStyle = "#a879ff";
+      backgroundContext.lineWidth = isActivating ? 5 : 3;
+      backgroundContext.beginPath();
+      backgroundContext.arc(0, 0, isActivating ? 132 : 126, 0, Math.PI * 2);
+      backgroundContext.stroke();
+    }
     backgroundContext.strokeStyle = "#ff5364";
     backgroundContext.globalAlpha = Math.sin(time * 0.003) > 0.25 ? 0.9 : 0.35;
     backgroundContext.lineWidth = 3;
@@ -764,8 +863,8 @@ if (backgroundCanvas && backgroundContext) {
     drawLevelTwoPipe([[802, 192], [802, 280], [782, 300]], "#a879ff", 5);
     drawLevelTwoGenerator(490, 414, time, 0.3);
     drawLevelTwoGenerator(800, 414, time, 1.8);
-    drawLevelTwoWarning(443, 223, time, "HIGH VOLTAGE");
-    drawLevelTwoWarning(807, 223, time + 400, "ENERGY ALERT");
+    drawLevelTwoWarning(443, 223, time, "HIGH VOLTAGE", gameState.levelTwoSystems.security);
+    drawLevelTwoWarning(807, 223, time + 400, "ENERGY ALERT", gameState.levelTwoSystems.security);
 
     // Section C: a large animated AI core framed by advanced equipment.
     drawLevelTwoServerRack(882, 300, 4, time + 220);
@@ -773,7 +872,7 @@ if (backgroundCanvas && backgroundContext) {
     drawLevelTwoCore(time);
     drawLevelTwoDisplay(884, 476, 112, 62, "#48e0dc", time);
     drawLevelTwoDisplay(1134, 476, 112, 62, "#ff5364", time + 160);
-    drawLevelTwoWarning(1230, 206, time + 250, "CORE ALERT");
+    drawLevelTwoWarning(1230, 206, time + 250, "CORE ALERT", gameState.levelTwoSystems.security);
 
     // Lit section dividers, equipment platforms, and glowing floor guides.
     sections.forEach((section) => {
@@ -805,6 +904,12 @@ if (backgroundCanvas && backgroundContext) {
     backgroundContext.fillStyle = "rgba(72, 224, 220, 0.7)";
     backgroundContext.fillRect(960, 590, 248, 3);
 
+    window.LEVEL_TWO_DATA.switches.forEach((switchItem) => {
+      drawLevelTwoSwitch(switchItem, time);
+    });
+    window.LEVEL_TWO_DATA.doors.forEach((door) => {
+      drawLevelTwoDoor(door, time);
+    });
     drawAmbientParticles(time);
   }
 
@@ -1112,6 +1217,14 @@ const levelTwoCard = document.querySelector("#level-two-card");
 const levelTwoStatus = document.querySelector("#level-two-status");
 const levelTwoDescription = document.querySelector("#level-two-description");
 const levelTwoAction = document.querySelector("#level-two-action");
+const levelTwoSystemsPanel = document.querySelector("#level-two-systems-panel");
+const levelTwoSystemStatus = {
+  power: document.querySelector("#level-two-power-status"),
+  security: document.querySelector("#level-two-security-status"),
+  energy: document.querySelector("#level-two-energy-status"),
+  aiCore: document.querySelector("#level-two-core-status"),
+};
+const levelTwoNotification = document.querySelector("#level-two-notification");
 const difficultyControl = document.querySelector("#puzzle-difficulty-control");
 const gameControlCopy = document.querySelector("#game-control-copy");
 const terminalKicker = document.querySelector("#terminal-kicker");
@@ -1154,6 +1267,15 @@ function updateLevelTwoUnlockUI() {
     : "LOCKED — COMPLETE LEVEL 1 ";
 }
 
+function updateLevelTwoSystemsPanel() {
+  Object.entries(levelTwoSystemStatus).forEach(([system, status]) => {
+    const isOn = gameState.levelTwoSystems[system];
+    status.textContent = isOn ? "ONLINE" : "OFFLINE";
+    status.classList.toggle("is-on", isOn);
+    status.classList.toggle("is-off", !isOn);
+  });
+}
+
 function setLevelOneInterface(isVisible, isLevelTwoVisible = false) {
   if (levelOneHud) {
     levelOneHud.hidden = !isVisible;
@@ -1167,11 +1289,14 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false) {
   if (levelOneTimerPanel) {
     levelOneTimerPanel.hidden = !isVisible;
   }
+  if (levelTwoSystemsPanel) {
+    levelTwoSystemsPanel.hidden = !isLevelTwoVisible;
+  }
   if (gameControlCopy) {
     gameControlCopy.textContent = isVisible
       ? "Arrow keys / W, A, S, D to move. Find all three terminals, press E, and repair the corrupted code."
       : isLevelTwoVisible
-        ? "Arrow keys / W, A, S, D to explore the advanced lab. Press E near the debug terminal."
+        ? "Move with arrows / W, A, S, D. Press E near switches or the debug terminal; powered doors open automatically."
         : "Arrow keys / W, A, S, D to move. Reach the terminal, press E, and solve its debugging puzzle.";
   }
   if (gameplayCanvas) {
@@ -1180,13 +1305,13 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false) {
       isVisible
         ? "Beginner Cyber Lab. Move DebugBot using arrow keys or W, A, S, D. Find three terminals and press E nearby."
         : isLevelTwoVisible
-          ? "Advanced Cyber Laboratory. Explore three laboratory sections and move DebugBot using arrow keys or W, A, S, D."
+          ? "Advanced Cyber Laboratory. Move with arrow keys or W, A, S, D. Press E near system switches and the debug terminal; doors open when requirements are met."
           : "Laboratory preview. Move DebugBot using arrow keys or W, A, S, D. Approach the debug terminal and press E.",
     );
     gameplayCanvas.textContent = isVisible
       ? "Move DebugBot using the arrow keys or W, A, S, D. Find three terminals and press E nearby."
       : isLevelTwoVisible
-        ? "Explore the Server Room, Energy Control Room, and Main AI Core with the arrow keys or W, A, S, D."
+        ? "Explore the Server Room, Energy Control Room, and Main AI Core. Press E near switches or the debug terminal; powered doors open automatically."
         : "Move DebugBot using the arrow keys or W, A, S, D. Approach the debug terminal and press E.";
   }
 
@@ -1196,7 +1321,27 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false) {
     updateLevelOneProgress();
   } else if (isLevelTwoVisible) {
     difficultySelect.value = window.LEVEL_TWO_DATA.difficulty;
+    updateLevelTwoSystemsPanel();
   }
+}
+
+function prepareLevelTwo() {
+  gameState.levelTwoSystems.power = false;
+  gameState.levelTwoSystems.security = false;
+  gameState.levelTwoSystems.energy = false;
+  gameState.levelTwoSystems.aiCore = false;
+  gameState.levelTwoDoors = window.LEVEL_TWO_DATA.doors.map((door) => ({
+    id: door.id,
+    openAmount: 0,
+  }));
+  gameState.aiCoreActivationFlashUntil = 0;
+  if (levelTwoNotificationTimeout) {
+    window.clearTimeout(levelTwoNotificationTimeout);
+    levelTwoNotificationTimeout = 0;
+  }
+  levelTwoNotification.hidden = true;
+  updateLevelTwoSystemsPanel();
+  updateTerminalPrompt();
 }
 
 function prepareLevelOne() {
@@ -1478,11 +1623,119 @@ function isPlayerNearDebugTerminal() {
   return distance <= debugTerminalPosition.interactionRadius;
 }
 
+function getLevelTwoDoorOpenAmount(doorId) {
+  const doorState = gameState.levelTwoDoors.find((door) => door.id === doorId);
+  return doorState ? doorState.openAmount : 0;
+}
+
+function areLevelTwoDoorRequirementsMet(door) {
+  return door.requiredSystems.every((system) => gameState.levelTwoSystems[system]);
+}
+
+function getDistanceToLevelTwoDoor(playerCenterX, playerCenterY, door) {
+  const left = door.x - door.width / 2;
+  const right = door.x + door.width / 2;
+  const top = door.y;
+  const bottom = door.y + door.height;
+  const nearestX = Math.max(left, Math.min(right, playerCenterX));
+  const nearestY = Math.max(top, Math.min(bottom, playerCenterY));
+  return Math.hypot(playerCenterX - nearestX, playerCenterY - nearestY);
+}
+
+function getNearbyLevelTwoInteraction() {
+  if (!isLevelTwoActive()) {
+    return null;
+  }
+
+  const playerCenterX = gameState.x + robotWidth / 2;
+  const playerCenterY = gameState.y + robotHeight / 2;
+  const nearbyInteractions = [];
+  const terminalDistance = Math.hypot(
+    playerCenterX - debugTerminalPosition.centerX,
+    playerCenterY - debugTerminalPosition.centerY,
+  );
+
+  if (terminalDistance <= debugTerminalPosition.interactionRadius) {
+    nearbyInteractions.push({
+      type: "terminal",
+      data: debugTerminalPosition,
+      distance: terminalDistance,
+    });
+  }
+
+  window.LEVEL_TWO_DATA.switches.forEach((switchItem) => {
+    const distance = Math.hypot(
+      playerCenterX - switchItem.x,
+      playerCenterY - switchItem.y,
+    );
+    if (distance <= switchItem.interactionRadius) {
+      nearbyInteractions.push({ type: "switch", data: switchItem, distance });
+    }
+  });
+
+  window.LEVEL_TWO_DATA.doors.forEach((door) => {
+    const openAmount = getLevelTwoDoorOpenAmount(door.id);
+    if (areLevelTwoDoorRequirementsMet(door) && openAmount >= 0.98) {
+      return;
+    }
+
+    const distance = getDistanceToLevelTwoDoor(playerCenterX, playerCenterY, door);
+    if (distance <= door.interactionRadius) {
+      nearbyInteractions.push({ type: "door", data: door, distance });
+    }
+  });
+
+  nearbyInteractions.sort((first, second) => first.distance - second.distance);
+  return nearbyInteractions[0] || null;
+}
+
 function updateTerminalPrompt() {
   if (!terminalPrompt) {
     return;
   }
 
+  if (isLevelTwoActive()) {
+    const interaction = getNearbyLevelTwoInteraction();
+    const shouldShowPrompt = gameState.active &&
+      !gameState.terminalOpen &&
+      !gameState.levelCompleted &&
+      interaction;
+    terminalPrompt.hidden = !shouldShowPrompt;
+    terminalPrompt.classList.toggle("is-locked", Boolean(
+      interaction?.type === "door" && !areLevelTwoDoorRequirementsMet(interaction.data),
+    ));
+    terminalPrompt.classList.toggle("is-switch", interaction?.type === "switch");
+
+    if (!shouldShowPrompt) {
+      return;
+    }
+
+    if (interaction.type === "switch") {
+      const isOn = gameState.levelTwoSystems[interaction.data.system];
+      terminalPromptLabel.textContent = interaction.data.title;
+      terminalPromptKey.hidden = false;
+      terminalPromptAction.textContent = isOn ? "ON — PRESS TO TURN OFF" : "OFF — PRESS TO TURN ON";
+      terminalPromptAction.hidden = false;
+    } else if (interaction.type === "door") {
+      const openAmount = getLevelTwoDoorOpenAmount(interaction.data.id);
+      terminalPromptLabel.textContent = interaction.data.label;
+      terminalPromptKey.hidden = true;
+      terminalPromptAction.textContent = areLevelTwoDoorRequirementsMet(interaction.data)
+        ? openAmount >= 0.98
+          ? "OPEN"
+          : "OPENING..."
+        : `LOCKED — NEEDS ${interaction.data.requiredSystems.join(", ").toUpperCase()}`;
+      terminalPromptAction.hidden = false;
+    } else {
+      terminalPromptLabel.textContent = "Press";
+      terminalPromptKey.hidden = false;
+      terminalPromptAction.textContent = "to Debug";
+      terminalPromptAction.hidden = false;
+    }
+    return;
+  }
+
+  terminalPrompt.classList.remove("is-locked", "is-switch");
   const nearbyTerminal = isLevelOneActive()
     ? getNearbyLevelOneTerminal()
     : isPlayerNearDebugTerminal()
@@ -1506,6 +1759,67 @@ function updateTerminalPrompt() {
     terminalPromptLabel.textContent = "Press";
     terminalPromptKey.hidden = false;
     terminalPromptAction.hidden = false;
+  }
+}
+
+function showLevelTwoNotification(message, severity) {
+  levelTwoNotification.textContent = message;
+  levelTwoNotification.classList.remove("is-success", "is-warning", "is-error");
+  levelTwoNotification.classList.add(`is-${severity}`);
+  levelTwoNotification.hidden = false;
+
+  if (levelTwoNotificationTimeout) {
+    window.clearTimeout(levelTwoNotificationTimeout);
+  }
+  levelTwoNotificationTimeout = window.setTimeout(() => {
+    levelTwoNotification.hidden = true;
+    levelTwoNotificationTimeout = 0;
+  }, 2600);
+}
+
+function toggleLevelTwoSwitch(switchItem) {
+  const isNowOn = !gameState.levelTwoSystems[switchItem.system];
+  gameState.levelTwoSystems[switchItem.system] = isNowOn;
+
+  if (switchItem.system === "aiCore" && isNowOn) {
+    gameState.aiCoreActivationFlashUntil = performance.now() + 1200;
+  }
+
+  updateLevelTwoSystemsPanel();
+  updateTerminalPrompt();
+
+  const messages = {
+    power: isNowOn
+      ? "LAB POWER ONLINE — ENERGY ROOM DOOR OPENING."
+      : "LAB POWER OFFLINE — POWERED DOORS CLOSING.",
+    security: isNowOn
+      ? "SECURITY SYSTEM ONLINE — WARNING LIGHTS ARMED."
+      : "SECURITY SYSTEM OFFLINE.",
+    energy: isNowOn
+      ? "ENERGY GENERATORS ONLINE — ENERGY FIELD ACTIVE."
+      : "ENERGY GENERATORS OFFLINE.",
+    aiCore: isNowOn
+      ? "AI CORE ACTIVATED — SYSTEM RESPONSE CONFIRMED."
+      : "AI CORE OFFLINE.",
+  };
+  showLevelTwoNotification(messages[switchItem.system], "success");
+}
+
+function interactWithLevelTwo() {
+  const interaction = getNearbyLevelTwoInteraction();
+  if (!interaction) {
+    return;
+  }
+
+  if (interaction.type === "switch") {
+    toggleLevelTwoSwitch(interaction.data);
+  } else if (interaction.type === "terminal") {
+    openDebugTerminal();
+  } else if (!areLevelTwoDoorRequirementsMet(interaction.data)) {
+    const requirements = interaction.data.requiredSystems.join(", ").toUpperCase();
+    showLevelTwoNotification(`${interaction.data.label} LOCKED — ACTIVATE ${requirements}.`, "error");
+  } else {
+    showLevelTwoNotification(`${interaction.data.label} IS OPENING.`, "warning");
   }
 }
 
@@ -1904,6 +2218,60 @@ function collidesWithLevelOneObstacle(playerX, playerY) {
   ));
 }
 
+function collidesWithLevelTwoDoor(playerX, playerY) {
+  const playerRight = playerX + robotWidth;
+  const playerBottom = playerY + robotHeight;
+
+  return window.LEVEL_TWO_DATA.doors.some((door) => {
+    const openAmount = getLevelTwoDoorOpenAmount(door.id);
+    if (openAmount >= 0.8) {
+      return false;
+    }
+
+    const panelWidth = door.width / 2;
+    const panels = [
+      {
+        x: door.x - panelWidth - openAmount * panelWidth,
+        y: door.y,
+        width: panelWidth,
+        height: door.height,
+      },
+      {
+        x: door.x + openAmount * panelWidth,
+        y: door.y,
+        width: panelWidth,
+        height: door.height,
+      },
+    ];
+
+    return panels.some((panel) => (
+      playerX < panel.x + panel.width &&
+      playerRight > panel.x &&
+      playerY < panel.y + panel.height &&
+      playerBottom > panel.y
+    ));
+  });
+}
+
+function updateLevelTwoDoors(deltaSeconds) {
+  if (!isLevelTwoActive()) {
+    return;
+  }
+
+  const movement = deltaSeconds * 1.8;
+  gameState.levelTwoDoors.forEach((doorState) => {
+    const doorData = window.LEVEL_TWO_DATA.doors.find((door) => door.id === doorState.id);
+    const playerOverlapsDoorway =
+      gameState.x < doorData.x + doorData.width / 2 &&
+      gameState.x + robotWidth > doorData.x - doorData.width / 2 &&
+      gameState.y < doorData.y + doorData.height &&
+      gameState.y + robotHeight > doorData.y;
+    const target = areLevelTwoDoorRequirementsMet(doorData) || playerOverlapsDoorway ? 1 : 0;
+    doorState.openAmount += Math.sign(target - doorState.openAmount) *
+      Math.min(Math.abs(target - doorState.openAmount), movement);
+  });
+}
+
 function updatePlayer(deltaSeconds) {
   if (!gameState.active || gameState.terminalOpen || gameState.levelCompleted) {
     return;
@@ -1934,10 +2302,18 @@ function updatePlayer(deltaSeconds) {
     Math.min(bounds.maxY, gameState.y + vertical * movementSpeed * deltaSeconds),
   );
 
-  if (!isLevelOneActive() || !collidesWithLevelOneObstacle(nextX, gameState.y)) {
+  const xBlockedByLevelOne = isLevelOneActive() &&
+    collidesWithLevelOneObstacle(nextX, gameState.y);
+  const xBlockedByLevelTwo = isLevelTwoActive() &&
+    collidesWithLevelTwoDoor(nextX, gameState.y);
+  if (!xBlockedByLevelOne && !xBlockedByLevelTwo) {
     gameState.x = nextX;
   }
-  if (!isLevelOneActive() || !collidesWithLevelOneObstacle(gameState.x, nextY)) {
+  const yBlockedByLevelOne = isLevelOneActive() &&
+    collidesWithLevelOneObstacle(gameState.x, nextY);
+  const yBlockedByLevelTwo = isLevelTwoActive() &&
+    collidesWithLevelTwoDoor(gameState.x, nextY);
+  if (!yBlockedByLevelOne && !yBlockedByLevelTwo) {
     gameState.y = nextY;
   }
 }
@@ -1954,6 +2330,7 @@ function runGameFrame(timestamp) {
   previousGameFrameTime = timestamp;
 
   updateLevelOneTimer(timestamp);
+  updateLevelTwoDoors(deltaSeconds);
   updatePlayer(deltaSeconds);
   drawDebugBot(timestamp);
   if (reducedMotion.matches && (isLevelOneActive() || isLevelTwoActive())) {
@@ -2078,7 +2455,17 @@ window.addEventListener("keydown", (event) => {
   }
 
   if (event.code === "KeyE") {
-    if (!gameState.terminalOpen && isPlayerNearDebugTerminal()) {
+    if (event.repeat) {
+      event.preventDefault();
+      return;
+    }
+
+    if (isLevelTwoActive()) {
+      event.preventDefault();
+      if (!gameState.terminalOpen) {
+        interactWithLevelTwo();
+      }
+    } else if (!gameState.terminalOpen && isPlayerNearDebugTerminal()) {
       event.preventDefault();
       openDebugTerminal();
     }
