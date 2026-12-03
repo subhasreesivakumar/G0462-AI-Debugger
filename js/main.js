@@ -19,6 +19,7 @@ const gameState = {
   levelElapsedMilliseconds: 0,
   incorrectAnswerCount: 0,
   completionBonus: 0,
+  levelTwoUnlocked: false,
 };
 const levelOneCompletionBonus = 100;
 let gameFrameId = 0;
@@ -53,18 +54,26 @@ function showScreen(screenName) {
   }
 
   const isLevelOneEntry = screenName === "game" && isLevelOneSelected();
-  setLevelOneInterface(isLevelOneEntry);
+  const isLevelTwoEntry = screenName === "game" && isLevelTwoSelected();
+  setLevelOneInterface(isLevelOneEntry, isLevelTwoEntry);
   if (isLevelOneEntry) {
     prepareLevelOne();
   }
-  setGameActive(screenName === "game" && !isLevelOneEntry);
+  setGameActive(screenName === "game" && !isLevelOneEntry && !isLevelTwoEntry);
   levelOneIntroOverlay.hidden = !isLevelOneEntry;
+  levelTwoIntroOverlay.hidden = !isLevelTwoEntry;
   levelOneCompletionOverlay.hidden = true;
   setDebugBotPreview(screenName === "coming-soon");
+  updateLevelTwoUnlockUI();
+  redrawGameBackground();
 
   if (isLevelOneEntry) {
     levelOneIntroduction.textContent = window.LEVEL_ONE_DATA.introduction;
     beginLevelOneButton.focus({ preventScroll: true });
+  }
+  if (isLevelTwoEntry) {
+    levelTwoIntroduction.textContent = window.LEVEL_TWO_DATA.introduction;
+    beginLevelTwoButton.focus({ preventScroll: true });
   }
 }
 
@@ -77,6 +86,11 @@ document.addEventListener("click", (event) => {
 
   if (target.closest("#begin-level-one")) {
     startLevelOne();
+    return;
+  }
+
+  if (target.closest("#begin-level-two")) {
+    startLevelTwo();
     return;
   }
 
@@ -126,6 +140,12 @@ document.addEventListener("click", (event) => {
   const levelButton = target.closest("[data-level]");
 
   if (levelButton) {
+    if (
+      levelButton.disabled ||
+      (levelButton.dataset.level.startsWith("Level 2") && !gameState.levelTwoUnlocked)
+    ) {
+      return;
+    }
     gameState.level = levelButton.dataset.level;
     showScreen("game");
     return;
@@ -389,6 +409,22 @@ if (backgroundCanvas && backgroundContext) {
     backgroundContext.restore();
   }
 
+  function drawAmbientParticles(time) {
+    particles.forEach((particle) => {
+      const drift = reducedMotion.matches ? 0 : (time * particle.speed) % sceneWidth;
+      const x = (particle.x * sceneWidth + drift) % sceneWidth;
+      const y = particle.y * 560;
+      const pulse = reducedMotion.matches ? 0.4 : 0.25 + (Math.sin(time * 0.001 + particle.phase) + 1) * 0.16;
+
+      backgroundContext.globalAlpha = pulse;
+      backgroundContext.fillStyle = particle.purple ? "#a879ff" : "#48e0dc";
+      backgroundContext.beginPath();
+      backgroundContext.arc(x, y, particle.size, 0, Math.PI * 2);
+      backgroundContext.fill();
+    });
+    backgroundContext.globalAlpha = 1;
+  }
+
   // Foreground floor plates, safety markings, and drifting ambient particles.
   function drawForegroundLayer(time) {
     const floorGradient = backgroundContext.createLinearGradient(0, 574, 0, sceneHeight);
@@ -428,19 +464,348 @@ if (backgroundCanvas && backgroundContext) {
     }
     backgroundContext.restore();
 
-    particles.forEach((particle) => {
-      const drift = reducedMotion.matches ? 0 : (time * particle.speed) % sceneWidth;
-      const x = (particle.x * sceneWidth + drift) % sceneWidth;
-      const y = particle.y * 560;
-      const pulse = reducedMotion.matches ? 0.4 : 0.25 + (Math.sin(time * 0.001 + particle.phase) + 1) * 0.16;
+    drawAmbientParticles(time);
+  }
 
-      backgroundContext.globalAlpha = pulse;
-      backgroundContext.fillStyle = particle.purple ? "#a879ff" : "#48e0dc";
+  function drawLevelTwoPipe(points, accent, width) {
+    backgroundContext.save();
+    backgroundContext.beginPath();
+    backgroundContext.moveTo(points[0][0], points[0][1]);
+    points.slice(1).forEach(([x, y]) => backgroundContext.lineTo(x, y));
+    backgroundContext.lineCap = "round";
+    backgroundContext.lineJoin = "round";
+    backgroundContext.strokeStyle = "#141c31";
+    backgroundContext.lineWidth = width + 8;
+    backgroundContext.stroke();
+    backgroundContext.shadowColor = accent;
+    backgroundContext.shadowBlur = 12;
+    backgroundContext.strokeStyle = accent;
+    backgroundContext.globalAlpha = 0.72;
+    backgroundContext.lineWidth = 2;
+    backgroundContext.stroke();
+    backgroundContext.restore();
+  }
+
+  function drawLevelTwoServerRack(x, y, rackNumber, time) {
+    const width = 96;
+    const height = 276;
+    const rackGradient = backgroundContext.createLinearGradient(x, y, x + width, y);
+    rackGradient.addColorStop(0, "#111b2d");
+    rackGradient.addColorStop(0.5, "#202e45");
+    rackGradient.addColorStop(1, "#101929");
+
+    backgroundContext.save();
+    backgroundContext.shadowColor = "#3d9bff";
+    backgroundContext.shadowBlur = 12;
+    backgroundContext.fillStyle = rackGradient;
+    backgroundContext.fillRect(x, y, width, height);
+    backgroundContext.shadowBlur = 0;
+    backgroundContext.strokeStyle = "rgba(80, 161, 255, 0.72)";
+    backgroundContext.lineWidth = 2;
+    backgroundContext.strokeRect(x + 1, y + 1, width - 2, height - 2);
+    backgroundContext.fillStyle = "#0a1424";
+    backgroundContext.fillRect(x + 8, y + 9, width - 16, 25);
+    backgroundContext.fillStyle = "#83caff";
+    backgroundContext.font = "bold 7px Consolas, monospace";
+    backgroundContext.fillText(`AI SERVER 0${rackNumber}`, x + 12, y + 25);
+
+    for (let slot = 0; slot < 6; slot += 1) {
+      const slotY = y + 45 + slot * 34;
+      backgroundContext.fillStyle = "#0b1423";
+      backgroundContext.fillRect(x + 9, slotY, width - 18, 27);
+      backgroundContext.strokeStyle = "rgba(82, 142, 194, 0.35)";
+      backgroundContext.strokeRect(x + 9, slotY, width - 18, 27);
+      backgroundContext.fillStyle = "rgba(61, 155, 255, 0.65)";
+      backgroundContext.fillRect(x + 15, slotY + 7, 42 + (slot % 3) * 7, 2);
+      backgroundContext.fillStyle = "rgba(72, 224, 220, 0.5)";
+      backgroundContext.fillRect(x + 15, slotY + 14, 27 + (slot % 2) * 12, 2);
+
+      const warningIsLit = Math.sin(time * 0.004 + rackNumber + slot) > -0.25;
+      backgroundContext.globalAlpha = warningIsLit ? 0.95 : 0.24;
+      backgroundContext.fillStyle = slot === 4 ? "#ff5364" : "#48e0dc";
       backgroundContext.beginPath();
-      backgroundContext.arc(x, y, particle.size, 0, Math.PI * 2);
+      backgroundContext.arc(x + width - 18, slotY + 14, 2.5, 0, Math.PI * 2);
       backgroundContext.fill();
-    });
+    }
+
     backgroundContext.globalAlpha = 1;
+    backgroundContext.fillStyle = "#090f1d";
+    backgroundContext.fillRect(x + 8, y + height - 6, width - 16, 6);
+    backgroundContext.restore();
+  }
+
+  function drawLevelTwoDisplay(x, y, width, height, accent, time) {
+    backgroundContext.save();
+    backgroundContext.fillStyle = "#111c30";
+    backgroundContext.fillRect(x, y, width, height);
+    backgroundContext.strokeStyle = "rgba(144, 173, 206, 0.48)";
+    backgroundContext.lineWidth = 2;
+    backgroundContext.strokeRect(x, y, width, height);
+    backgroundContext.fillStyle = "#07101d";
+    backgroundContext.fillRect(x + 8, y + 8, width - 16, height - 20);
+    backgroundContext.shadowColor = accent;
+    backgroundContext.shadowBlur = 10;
+    backgroundContext.strokeStyle = accent;
+    backgroundContext.globalAlpha = 0.72;
+    backgroundContext.strokeRect(x + 8, y + 8, width - 16, height - 20);
+    backgroundContext.shadowBlur = 0;
+    backgroundContext.globalAlpha = 0.3 + (Math.sin(time * 0.002 + x) + 1) * 0.17;
+    backgroundContext.fillStyle = accent;
+    for (let line = 0; line < 3; line += 1) {
+      backgroundContext.fillRect(x + 15, y + 18 + line * 10, (width - 34) * (0.45 + line * 0.14), 2);
+    }
+    backgroundContext.globalAlpha = 1;
+    backgroundContext.fillStyle = "#25364c";
+    backgroundContext.fillRect(x + width * 0.42, y + height, width * 0.16, 14);
+    backgroundContext.fillRect(x + width * 0.22, y + height + 14, width * 0.56, 6);
+    backgroundContext.restore();
+  }
+
+  function drawLevelTwoGenerator(centerX, centerY, time, offset) {
+    const pulse = 0.55 + (Math.sin(time * 0.003 + offset) + 1) * 0.18;
+
+    backgroundContext.save();
+    backgroundContext.fillStyle = "#151a31";
+    backgroundContext.fillRect(centerX - 40, centerY + 54, 80, 22);
+    backgroundContext.strokeStyle = "rgba(168, 121, 255, 0.7)";
+    backgroundContext.strokeRect(centerX - 40, centerY + 54, 80, 22);
+    backgroundContext.shadowColor = "#a879ff";
+    backgroundContext.shadowBlur = 18;
+    backgroundContext.globalAlpha = pulse;
+    backgroundContext.strokeStyle = "#b994ff";
+    backgroundContext.lineWidth = 4;
+    backgroundContext.beginPath();
+    backgroundContext.ellipse(centerX, centerY, 36, 67, time * 0.00018 + offset, 0, Math.PI * 2);
+    backgroundContext.stroke();
+    backgroundContext.beginPath();
+    backgroundContext.ellipse(centerX, centerY, 25, 55, -time * 0.0002 - offset, 0, Math.PI * 2);
+    backgroundContext.stroke();
+    backgroundContext.fillStyle = "#b994ff";
+    backgroundContext.fillRect(centerX - 8, centerY - 43, 16, 88);
+    backgroundContext.globalAlpha = 1;
+    backgroundContext.shadowBlur = 0;
+    backgroundContext.fillStyle = "#ff5364";
+    backgroundContext.globalAlpha = Math.sin(time * 0.004 + offset) > -0.2 ? 0.95 : 0.2;
+    backgroundContext.beginPath();
+    backgroundContext.arc(centerX, centerY + 66, 4, 0, Math.PI * 2);
+    backgroundContext.fill();
+    backgroundContext.restore();
+  }
+
+  function drawLevelTwoWarning(x, y, time, label) {
+    const isLit = Math.sin(time * 0.004 + x) > -0.3;
+    backgroundContext.save();
+    backgroundContext.globalAlpha = isLit ? 0.95 : 0.28;
+    backgroundContext.shadowColor = "#ff5364";
+    backgroundContext.shadowBlur = 10;
+    backgroundContext.fillStyle = "#ff5364";
+    backgroundContext.beginPath();
+    backgroundContext.moveTo(x, y + 18);
+    backgroundContext.lineTo(x + 18, y - 14);
+    backgroundContext.lineTo(x + 36, y + 18);
+    backgroundContext.closePath();
+    backgroundContext.fill();
+    backgroundContext.shadowBlur = 0;
+    backgroundContext.fillStyle = "#211324";
+    backgroundContext.font = "bold 13px Consolas, monospace";
+    backgroundContext.fillText("!", x + 15, y + 9);
+    backgroundContext.globalAlpha = 1;
+    backgroundContext.fillStyle = "#ff9aa4";
+    backgroundContext.font = "bold 7px Consolas, monospace";
+    backgroundContext.fillText(label, x - 3, y + 29);
+    backgroundContext.restore();
+  }
+
+  function drawLevelTwoPlatform(x, y, width, accent) {
+    const platformGradient = backgroundContext.createLinearGradient(x, y, x, y + 16);
+    platformGradient.addColorStop(0, "#35435a");
+    platformGradient.addColorStop(1, "#131d30");
+
+    backgroundContext.save();
+    backgroundContext.fillStyle = platformGradient;
+    backgroundContext.fillRect(x, y, width, 15);
+    backgroundContext.strokeStyle = accent;
+    backgroundContext.lineWidth = 2;
+    backgroundContext.beginPath();
+    backgroundContext.moveTo(x, y + 1);
+    backgroundContext.lineTo(x + width, y + 1);
+    backgroundContext.stroke();
+    backgroundContext.fillStyle = "#18243a";
+    backgroundContext.fillRect(x + 16, y + 15, 8, 10);
+    backgroundContext.fillRect(x + width - 24, y + 15, 8, 10);
+    backgroundContext.restore();
+  }
+
+  function drawLevelTwoCore(time) {
+    const centerX = 1065;
+    const centerY = 346;
+    const pulse = 0.75 + Math.sin(time * 0.002) * 0.12;
+
+    backgroundContext.save();
+    backgroundContext.translate(centerX, centerY);
+    backgroundContext.shadowColor = "#48e0dc";
+    backgroundContext.shadowBlur = 28;
+    backgroundContext.globalAlpha = pulse;
+    backgroundContext.strokeStyle = "#48e0dc";
+    backgroundContext.lineWidth = 4;
+    backgroundContext.beginPath();
+    backgroundContext.arc(0, 0, 116, 0, Math.PI * 2);
+    backgroundContext.stroke();
+    backgroundContext.rotate(time * 0.00012);
+    backgroundContext.setLineDash([12, 9]);
+    backgroundContext.lineWidth = 2;
+    backgroundContext.beginPath();
+    backgroundContext.arc(0, 0, 101, 0, Math.PI * 2);
+    backgroundContext.stroke();
+    backgroundContext.setLineDash([]);
+
+    const coreGradient = backgroundContext.createRadialGradient(-12, -16, 8, 0, 0, 76);
+    coreGradient.addColorStop(0, "#8bffff");
+    coreGradient.addColorStop(0.42, "#168ba7");
+    coreGradient.addColorStop(1, "#14213b");
+    backgroundContext.fillStyle = coreGradient;
+    backgroundContext.beginPath();
+    backgroundContext.arc(0, 0, 76, 0, Math.PI * 2);
+    backgroundContext.fill();
+    backgroundContext.strokeStyle = "#ff5364";
+    backgroundContext.globalAlpha = Math.sin(time * 0.003) > 0.25 ? 0.9 : 0.35;
+    backgroundContext.lineWidth = 3;
+    backgroundContext.beginPath();
+    backgroundContext.arc(0, 0, 86, Math.PI * 0.1, Math.PI * 0.55);
+    backgroundContext.stroke();
+    backgroundContext.restore();
+  }
+
+  function drawAdvancedLaboratory(time) {
+    const sections = window.LEVEL_TWO_DATA.sections;
+    const wallGradient = backgroundContext.createLinearGradient(0, 0, 0, sceneHeight);
+    wallGradient.addColorStop(0, "#080d1b");
+    wallGradient.addColorStop(0.68, "#11172b");
+    wallGradient.addColorStop(1, "#090e19");
+    backgroundContext.fillStyle = wallGradient;
+    backgroundContext.fillRect(0, 0, sceneWidth, sceneHeight);
+
+    sections.forEach((section, index) => {
+      const glow = backgroundContext.createRadialGradient(
+        section.x + section.width / 2,
+        330,
+        30,
+        section.x + section.width / 2,
+        330,
+        340,
+      );
+      glow.addColorStop(0, index === 1 ? "rgba(133, 67, 196, 0.16)" : "rgba(48, 101, 174, 0.13)");
+      glow.addColorStop(1, "rgba(6, 11, 24, 0)");
+      backgroundContext.fillStyle = glow;
+      backgroundContext.fillRect(section.x, 70, section.width, 510);
+
+      backgroundContext.fillStyle = "rgba(4, 9, 20, 0.72)";
+      backgroundContext.fillRect(section.x + 14, 124, section.width - 28, 38);
+      backgroundContext.strokeStyle = `${section.accent}88`;
+      backgroundContext.strokeRect(section.x + 14, 124, section.width - 28, 38);
+      backgroundContext.fillStyle = section.accent;
+      backgroundContext.font = "bold 12px Consolas, monospace";
+      backgroundContext.fillText(section.label, section.x + 27, 148);
+
+      for (let panelX = section.x + 18; panelX < section.x + section.width; panelX += 72) {
+        backgroundContext.strokeStyle = "rgba(127, 154, 195, 0.08)";
+        backgroundContext.beginPath();
+        backgroundContext.moveTo(panelX, 126);
+        backgroundContext.lineTo(panelX, 560);
+        backgroundContext.stroke();
+      }
+    });
+
+    backgroundContext.fillStyle = "rgba(5, 9, 20, 0.94)";
+    backgroundContext.fillRect(0, 0, sceneWidth, 56);
+    backgroundContext.fillStyle = "#15223a";
+    backgroundContext.fillRect(0, 54, sceneWidth, 10);
+    backgroundContext.fillStyle = "#a879ff";
+    backgroundContext.globalAlpha = 0.7;
+    backgroundContext.fillRect(0, 60, sceneWidth, 2);
+    backgroundContext.globalAlpha = 1;
+
+    drawLevelTwoPipe([[0, 174], [358, 174], [426, 204], [566, 204]], "#3d9bff", 8);
+    drawLevelTwoPipe([[426, 173], [858, 173], [925, 203], [1280, 203]], "#a879ff", 8);
+    drawLevelTwoPipe([[858, 112], [858, 208], [915, 245]], "#ff5364", 5);
+
+    backgroundContext.fillStyle = "#202c41";
+    backgroundContext.fillRect(0, 574, sceneWidth, 146);
+    backgroundContext.fillStyle = "#26344b";
+    backgroundContext.fillRect(0, 568, sceneWidth, 12);
+    backgroundContext.fillStyle = "#4a9cff";
+    backgroundContext.globalAlpha = 0.78;
+    backgroundContext.fillRect(0, 568, sceneWidth, 2);
+    backgroundContext.globalAlpha = 1;
+    backgroundContext.strokeStyle = "rgba(105, 142, 183, 0.2)";
+    for (let x = 26; x < sceneWidth; x += 86) {
+      backgroundContext.beginPath();
+      backgroundContext.moveTo(x, 584);
+      backgroundContext.lineTo(x, sceneHeight);
+      backgroundContext.stroke();
+    }
+    for (let y = 606; y < sceneHeight; y += 38) {
+      backgroundContext.beginPath();
+      backgroundContext.moveTo(0, y);
+      backgroundContext.lineTo(sceneWidth, y);
+      backgroundContext.stroke();
+    }
+
+    // Section A: tall server cabinets and diagnostic data displays.
+    drawLevelTwoServerRack(34, 262, 1, time);
+    drawLevelTwoServerRack(146, 262, 2, time);
+    drawLevelTwoServerRack(258, 262, 3, time);
+    drawLevelTwoDisplay(58, 178, 134, 58, "#3d9bff", time);
+    drawLevelTwoDisplay(232, 178, 134, 58, "#48e0dc", time + 180);
+
+    // Section B: suspended cables, generators, and a violet control screen.
+    drawLevelTwoDisplay(560, 214, 154, 98, "#a879ff", time + 90);
+    drawLevelTwoPipe([[476, 192], [476, 280], [500, 300]], "#a879ff", 5);
+    drawLevelTwoPipe([[802, 192], [802, 280], [782, 300]], "#a879ff", 5);
+    drawLevelTwoGenerator(490, 414, time, 0.3);
+    drawLevelTwoGenerator(800, 414, time, 1.8);
+    drawLevelTwoWarning(443, 223, time, "HIGH VOLTAGE");
+    drawLevelTwoWarning(807, 223, time + 400, "ENERGY ALERT");
+
+    // Section C: a large animated AI core framed by advanced equipment.
+    drawLevelTwoServerRack(882, 300, 4, time + 220);
+    drawLevelTwoServerRack(1152, 300, 5, time + 420);
+    drawLevelTwoCore(time);
+    drawLevelTwoDisplay(884, 476, 112, 62, "#48e0dc", time);
+    drawLevelTwoDisplay(1134, 476, 112, 62, "#ff5364", time + 160);
+    drawLevelTwoWarning(1230, 206, time + 250, "CORE ALERT");
+
+    // Lit section dividers, equipment platforms, and glowing floor guides.
+    sections.forEach((section) => {
+      drawLevelTwoPlatform(
+        section.x + 22,
+        542,
+        section.width - 44,
+        section.accent,
+      );
+    });
+    [426, 853].forEach((divider, index) => {
+      const accent = index === 0 ? "#3d9bff" : "#a879ff";
+      backgroundContext.fillStyle = "#0b1222";
+      backgroundContext.fillRect(divider - 7, 132, 14, 426);
+      backgroundContext.shadowColor = accent;
+      backgroundContext.shadowBlur = 14;
+      backgroundContext.fillStyle = accent;
+      backgroundContext.globalAlpha = 0.72;
+      backgroundContext.fillRect(divider - 2, 142, 4, 398);
+      backgroundContext.globalAlpha = 1;
+      backgroundContext.shadowBlur = 0;
+      backgroundContext.fillStyle = "#26344b";
+      backgroundContext.fillRect(divider - 28, 542, 56, 16);
+    });
+    backgroundContext.fillStyle = "rgba(61, 155, 255, 0.7)";
+    backgroundContext.fillRect(22, 590, 190, 3);
+    backgroundContext.fillStyle = "rgba(168, 121, 255, 0.7)";
+    backgroundContext.fillRect(472, 590, 170, 3);
+    backgroundContext.fillStyle = "rgba(72, 224, 220, 0.7)";
+    backgroundContext.fillRect(960, 590, 248, 3);
+
+    drawAmbientParticles(time);
   }
 
   function drawScene(time, scheduleNextFrame = true) {
@@ -461,9 +826,13 @@ if (backgroundCanvas && backgroundContext) {
       sceneOffsetY * pixelRatio,
     );
 
-    drawBackgroundLayer();
-    drawLaboratoryObjectsLayer(time);
-    drawForegroundLayer(time);
+    if (isLevelTwoSelected()) {
+      drawAdvancedLaboratory(time);
+    } else {
+      drawBackgroundLayer();
+      drawLaboratoryObjectsLayer(time);
+      drawForegroundLayer(time);
+    }
 
     if (!reducedMotion.matches && scheduleNextFrame) {
       requestAnimationFrame(drawScene);
@@ -724,6 +1093,9 @@ const levelRemainingTerminals = document.querySelector("#level-remaining-termina
 const levelOneIntroOverlay = document.querySelector("#level-one-intro");
 const levelOneIntroduction = document.querySelector("#level-one-introduction");
 const beginLevelOneButton = document.querySelector("#begin-level-one");
+const levelTwoIntroOverlay = document.querySelector("#level-two-intro");
+const levelTwoIntroduction = document.querySelector("#level-two-introduction");
+const beginLevelTwoButton = document.querySelector("#begin-level-two");
 const levelOneCompletionOverlay = document.querySelector("#level-one-completion");
 const levelOneCompletionProgress = document.querySelector("#level-one-completion-progress");
 const levelOneEarnedScore = document.querySelector("#level-one-earned-score");
@@ -736,6 +1108,10 @@ const levelOneAttemptsRemaining = document.querySelector("#level-one-attempts-re
 const levelOnePerformanceRating = document.querySelector("#level-one-performance-rating");
 const levelOnePerformanceDetail = document.querySelector("#level-one-performance-detail");
 const levelOneCompletionBonusDisplay = document.querySelector("#level-one-completion-bonus");
+const levelTwoCard = document.querySelector("#level-two-card");
+const levelTwoStatus = document.querySelector("#level-two-status");
+const levelTwoDescription = document.querySelector("#level-two-description");
+const levelTwoAction = document.querySelector("#level-two-action");
 const difficultyControl = document.querySelector("#puzzle-difficulty-control");
 const gameControlCopy = document.querySelector("#game-control-copy");
 const terminalKicker = document.querySelector("#terminal-kicker");
@@ -756,7 +1132,29 @@ function isLevelOneActive() {
   return gameState.active && isLevelOneSelected();
 }
 
-function setLevelOneInterface(isVisible) {
+function isLevelTwoSelected() {
+  return gameState.level.startsWith("Level 2");
+}
+
+function isLevelTwoActive() {
+  return gameState.active && isLevelTwoSelected();
+}
+
+function updateLevelTwoUnlockUI() {
+  const isUnlocked = gameState.levelTwoUnlocked;
+  levelTwoCard.disabled = !isUnlocked;
+  levelTwoCard.setAttribute("aria-disabled", String(!isUnlocked));
+  levelTwoCard.classList.toggle("is-unlocked", isUnlocked);
+  levelTwoStatus.textContent = isUnlocked ? "UNLOCKED" : "LOCKED";
+  levelTwoDescription.textContent = isUnlocked
+    ? "Explore the Server Room, Energy Control Room, and Main AI Core."
+    : "Complete Level 1 to unlock this laboratory.";
+  levelTwoAction.firstChild.textContent = isUnlocked
+    ? "ENTER ADVANCED LAB "
+    : "LOCKED — COMPLETE LEVEL 1 ";
+}
+
+function setLevelOneInterface(isVisible, isLevelTwoVisible = false) {
   if (levelOneHud) {
     levelOneHud.hidden = !isVisible;
   }
@@ -772,24 +1170,32 @@ function setLevelOneInterface(isVisible) {
   if (gameControlCopy) {
     gameControlCopy.textContent = isVisible
       ? "Arrow keys / W, A, S, D to move. Find all three terminals, press E, and repair the corrupted code."
-      : "Arrow keys / W, A, S, D to move. Reach the terminal, press E, and solve its debugging puzzle.";
+      : isLevelTwoVisible
+        ? "Arrow keys / W, A, S, D to explore the advanced lab. Press E near the debug terminal."
+        : "Arrow keys / W, A, S, D to move. Reach the terminal, press E, and solve its debugging puzzle.";
   }
   if (gameplayCanvas) {
     gameplayCanvas.setAttribute(
       "aria-label",
       isVisible
         ? "Beginner Cyber Lab. Move DebugBot using arrow keys or W, A, S, D. Find three terminals and press E nearby."
-        : "Laboratory preview. Move DebugBot using arrow keys or W, A, S, D. Approach the debug terminal and press E.",
+        : isLevelTwoVisible
+          ? "Advanced Cyber Laboratory. Explore three laboratory sections and move DebugBot using arrow keys or W, A, S, D."
+          : "Laboratory preview. Move DebugBot using arrow keys or W, A, S, D. Approach the debug terminal and press E.",
     );
     gameplayCanvas.textContent = isVisible
       ? "Move DebugBot using the arrow keys or W, A, S, D. Find three terminals and press E nearby."
-      : "Move DebugBot using the arrow keys or W, A, S, D. Approach the debug terminal and press E.";
+      : isLevelTwoVisible
+        ? "Explore the Server Room, Energy Control Room, and Main AI Core with the arrow keys or W, A, S, D."
+        : "Move DebugBot using the arrow keys or W, A, S, D. Approach the debug terminal and press E.";
   }
 
   if (isVisible) {
     levelObjectiveText.textContent = window.LEVEL_ONE_DATA.objective;
     difficultySelect.value = window.LEVEL_ONE_DATA.puzzleDifficulty;
     updateLevelOneProgress();
+  } else if (isLevelTwoVisible) {
+    difficultySelect.value = window.LEVEL_TWO_DATA.difficulty;
   }
 }
 
@@ -819,6 +1225,16 @@ function startLevelOne() {
   levelOneIntroOverlay.hidden = true;
   gameState.levelStartedAt = performance.now();
   updateLevelOneTimer();
+  setGameActive(true);
+  gameplayCanvas?.focus({ preventScroll: true });
+}
+
+function startLevelTwo() {
+  if (!isLevelTwoSelected() || !gameState.levelTwoUnlocked) {
+    return;
+  }
+
+  levelTwoIntroOverlay.hidden = true;
   setGameActive(true);
   gameplayCanvas?.focus({ preventScroll: true });
 }
@@ -906,6 +1322,8 @@ function completeLevelOne() {
   });
   const performance = getLevelOnePerformance(gameState.incorrectAnswerCount);
   gameState.keys.clear();
+  gameState.levelTwoUnlocked = true;
+  updateLevelTwoUnlockUI();
   levelOneCompletionProgress.textContent = `${total} / ${total} terminals fixed`;
   levelOneEarnedScore.textContent = String(gameState.score - gameState.levelScoreStart);
   levelOneFinalScore.textContent = String(gameState.score);
@@ -1428,8 +1846,8 @@ function getSceneTransform() {
   let offsetX = (window.innerWidth - sceneWidth * scale) / 2;
   const visibleWorldWidth = window.innerWidth / scale;
 
-  // On narrow screens, follow DebugBot through the wide Level 1 room.
-  if (isLevelOneActive() && visibleWorldWidth < sceneWidth) {
+  // On narrow screens, follow DebugBot through either wide level.
+  if ((isLevelOneActive() || isLevelTwoActive()) && visibleWorldWidth < sceneWidth) {
     const playerCenterX = gameState.x + robotWidth / 2;
     const cameraLeft = Math.max(
       0,
@@ -1447,7 +1865,7 @@ function getSceneTransform() {
 
 // Convert the visible canvas edges back into the laboratory's logical units.
 function getPlayerBounds() {
-  if (isLevelOneSelected()) {
+  if (isLevelOneSelected() || isLevelTwoSelected()) {
     return {
       minX: 0,
       minY: 0,
@@ -1538,7 +1956,7 @@ function runGameFrame(timestamp) {
   updateLevelOneTimer(timestamp);
   updatePlayer(deltaSeconds);
   drawDebugBot(timestamp);
-  if (reducedMotion.matches && isLevelOneActive()) {
+  if (reducedMotion.matches && (isLevelOneActive() || isLevelTwoActive())) {
     redrawGameBackground();
   }
   updateTerminalPrompt();
@@ -1581,6 +1999,9 @@ function setGameActive(isActive) {
   if (isLevelOneSelected()) {
     gameState.x = window.LEVEL_ONE_DATA.startPosition.x;
     gameState.y = window.LEVEL_ONE_DATA.startPosition.y;
+  } else if (isLevelTwoSelected()) {
+    gameState.x = window.LEVEL_TWO_DATA.startPosition.x;
+    gameState.y = window.LEVEL_TWO_DATA.startPosition.y;
   } else {
     gameState.x = (bounds.minX + bounds.maxX) / 2;
     gameState.y = Math.max(bounds.minY, Math.min(bounds.maxY, sceneHeight - robotHeight - 140));
@@ -1631,9 +2052,11 @@ window.addEventListener("keydown", (event) => {
     ? terminalOverlay
     : !levelOneIntroOverlay.hidden
       ? levelOneIntroOverlay
-      : !levelOneCompletionOverlay.hidden
-        ? levelOneCompletionOverlay
-        : null;
+      : !levelTwoIntroOverlay.hidden
+        ? levelTwoIntroOverlay
+        : !levelOneCompletionOverlay.hidden
+          ? levelOneCompletionOverlay
+          : null;
 
   if (event.key === "Tab" && activeDialog) {
     trapFocusWithin(activeDialog, event);

@@ -12,8 +12,9 @@ Beginner Cyber Lab, is playable with DebugBot movement, solid obstacles, three
 repairable terminals, and level completion and restart screens. A reusable
 puzzle manager supplies the existing JavaScript challenges and shared score.
 The Level 1 results screen reports score, completion time, puzzles solved,
-unlimited attempts, and a performance rating. Level 2 remains a preview and is
-not fully playable.
+unlimited attempts, and a performance rating. Completing Level 1 unlocks Level
+2, which now has a distinct three-section Advanced Cyber Laboratory
+environment; its switches and other advanced mechanics are not implemented.
 
 ## Project files
 
@@ -21,6 +22,7 @@ not fully playable.
 - `css/style.css` — responsive cyber-tech styling, canvas placement, menu transitions, and terminal interface.
 - `js/main.js` — switches menu screens, animates DebugBot, runs movement, and connects the terminal UI to puzzle management.
 - `js/level-one.js` — defines the Beginner Cyber Lab spawn, terminals, obstacles, and objective.
+- `js/level-two.js` — defines the Advanced Cyber Laboratory sections, starting position, and introduction.
 - `js/debug-questions.js` — stores the Phase 08 questions and added puzzles, grouped by difficulty, level, and category.
 - `js/puzzle-manager.js` — validates puzzle data, selects random uncompleted puzzles, checks answers, tracks progress, and calculates rewards.
 - `assets/images/` — reserved for image assets in a future phase.
@@ -49,4 +51,5 @@ questions. Phase 09 adds randomized puzzle management. Phase 10 makes the
 Beginner Cyber Lab playable with three terminals, obstacles, progress, and a
 completion/restart flow. Phase 11 adds timed results, a completion bonus, and
 retry/menu/continue actions. Level 2 gameplay, enemies, and saved progression
-remain future work.
+remain future work. Phase 12 adds the unlock-gated Level 2 introduction and its
+animated Server Room, Energy Control Room, and Main AI Core environment.

@@ -13,6 +13,7 @@
     <script src="js/debug-questions.js" defer></script>
     <script src="js/puzzle-manager.js" defer></script>
     <script src="js/level-one.js" defer></script>
+    <script src="js/level-two.js" defer></script>
     <script src="js/main.js" defer></script>
   </head>
   <body>
@@ -80,7 +81,7 @@
         <section class="screen sub-screen" data-screen="level-select" aria-labelledby="levels-title" hidden>
           <p class="eyebrow">MISSION ARCHIVE / 02 FILES</p>
           <h2 id="levels-title">SELECT A LABORATORY</h2>
-          <p class="screen-description">Play the beginner lab or preview the advanced laboratory.</p>
+          <p class="screen-description">Complete the beginner lab to unlock the advanced laboratory.</p>
           <div class="level-grid">
             <button class="level-card" type="button" data-level="Level 1 — Beginner Debugging Laboratory">
               <span class="level-number">01 <span class="level-status">BEGINNER</span></span>
@@ -88,11 +89,11 @@
               <span class="level-description">Learn to identify basic system errors.</span>
               <span class="level-action">START BEGINNER LAB <span aria-hidden="true">→</span></span>
             </button>
-            <button class="level-card level-card-advanced" type="button" data-level="Level 2 — Advanced Cyber Laboratory">
-              <span class="level-number">02 <span class="level-status">ADVANCED</span></span>
+            <button class="level-card level-card-advanced" id="level-two-card" type="button" data-level="Level 2 — Advanced Cyber Laboratory" disabled aria-disabled="true">
+              <span class="level-number">02 <span class="level-status" id="level-two-status">LOCKED</span></span>
               <span class="level-name">Advanced Cyber Lab</span>
-              <span class="level-description">A preview of switches and complex errors.</span>
-              <span class="level-action">START LAB PREVIEW <span aria-hidden="true">→</span></span>
+              <span class="level-description" id="level-two-description">Complete Level 1 to unlock this laboratory.</span>
+              <span class="level-action" id="level-two-action">LOCKED — COMPLETE LEVEL 1 <span aria-hidden="true">→</span></span>
             </button>
           </div>
           <button class="back-button" type="button" data-screen-target="main-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
@@ -213,6 +214,17 @@
             </section>
           </div>
 
+          <div class="level-intro-overlay level-two-intro-overlay" id="level-two-intro" hidden>
+            <section class="level-message-card level-two-intro-card" role="dialog" aria-modal="true" aria-labelledby="level-two-intro-title">
+              <p class="level-message-kicker">LEVEL 02 / MEDIUM DIFFICULTY</p>
+              <h2 id="level-two-intro-title">Advanced Cyber Laboratory</h2>
+              <p id="level-two-introduction"></p>
+              <p class="level-message-objective">Explore the Server Room, Energy Control Room, and Main AI Core.</p>
+              <p class="level-message-controls">Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys. Press <kbd>E</kbd> near the debug terminal.</p>
+              <button class="level-action-button" id="begin-level-two" type="button">ENTER LAB</button>
+            </section>
+          </div>
+
           <div class="level-completion-overlay" id="level-one-completion" hidden>
             <section class="level-message-card level-completion-card" role="dialog" aria-modal="true" aria-labelledby="level-one-completion-title">
               <p class="level-message-kicker">BEGINNER CYBER LAB / NETWORK RESTORED</p>
@@ -249,7 +261,7 @@
                 <button class="level-action-button level-action-secondary" type="button" data-screen-target="main-menu">MAIN MENU</button>
                 <button class="level-action-button level-action-secondary" id="continue-level-one" type="button">CONTINUE</button>
               </div>
-              <p class="level-continue-notice">Continue opens Level Select. Level 2 gameplay is not available yet.</p>
+              <p class="level-continue-notice">Level 2 is unlocked. Continue to enter the Advanced Cyber Laboratory.</p>
             </section>
           </div>
 
@@ -344,7 +356,7 @@
       </section>
 
       <footer class="bottom-bar">
-        <span><span class="footer-dot"></span> BUILD 00.11 <span class="footer-divider">/</span> BEGINNER CYBER LAB</span>
+        <span><span class="footer-dot"></span> BUILD 00.12 <span class="footer-divider">/</span> ADVANCED CYBER LAB</span>
         <span>G0462 <span class="footer-divider">•</span> ALL SYSTEMS DIAGNOSTIC</span>
       </footer>
     </main>

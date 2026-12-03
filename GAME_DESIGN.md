@@ -224,14 +224,22 @@ distinct terminals. The HUD tracks the objective and terminals remaining.
 Completing the three easy puzzles completes their corresponding terminals and
 opens a level-results screen with restart and future-level options. The
 terminal introduction pauses movement until the player starts; restarting
-resets terminal and puzzle progress for a fresh run. Level 2 remains a preview.
+resets terminal and puzzle progress for a fresh run. Level 2 is unlocked when
+all Level 1 terminals have been repaired.
 Enemies, saved progression, and additional level systems are not implemented.
 
 Phase 11 adds a live Level 1 timer and a victory-results screen. The results
 report the final score, a 100-point completion bonus, completion time, puzzles
 solved, unlimited remaining attempts, and a performance rating based on
 incorrect answers. Retry starts a fresh Level 1 run, Main Menu returns to the
-menu, and Continue opens Level Select without enabling Level 2 gameplay.
+menu, and Continue opens Level Select with the unlocked Level 2 card.
+
+Phase 12 adds a separate 2D Advanced Cyber Laboratory backdrop with three
+visual sections: blue-lit server racks and data displays, purple energy
+generators and warning indicators, and a cyan/red Main AI Core. Animated
+lighting and particles use original Canvas shapes. Level 2 has an introduction
+screen and reuses the existing movement and terminal systems; switches,
+limited resources, and new puzzles are not part of this phase.
 
 ## Phase 02 scope
 
