@@ -54,7 +54,8 @@ installation step. The workflow at `.github/workflows/pages.yml` publishes the
 repository root when changes are pushed to `main` and can also be started
 manually from the Actions tab. The workflow attempts to enable Pages on its
 first run. If GitHub blocks that repository setting change, enable Pages in
-**Settings → Pages** by selecting **GitHub Actions**, then rerun the workflow.
+**Settings → Pages** by selecting **GitHub Actions**. Then open the Actions tab,
+choose **Deploy static game to GitHub Pages**, and run it on `main`.
 
 The project-site URL is
 <https://subhasreesivakumar.github.io/G0462-AI-Debugger/> after the deployment
