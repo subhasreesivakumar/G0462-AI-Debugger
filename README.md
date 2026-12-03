@@ -73,3 +73,6 @@ Phase 17 adds a responsive in-game HUD with a ten-minute countdown, live score,
 level progress, Level 2 integrity/energy and attempts, and a pause/resume flow.
 The timer ends a run at zero; Level 1's practice mode remains unlimited for
 attempts, while its health bar is omitted because it has no health resource.
+Phase 18 completes the result flows: Level 1 victory continues directly into
+Level 2, Level 2 victory shows the final game results, and timeout or resource
+failure offers a current-level retry or a return to the main menu.

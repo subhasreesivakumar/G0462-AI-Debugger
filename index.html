@@ -309,7 +309,7 @@
               <div class="level-completion-actions">
                 <button class="level-action-button" id="restart-level-one" type="button">RETRY LEVEL</button>
                 <button class="level-action-button level-action-secondary" type="button" data-screen-target="main-menu">MAIN MENU</button>
-                <button class="level-action-button level-action-secondary" id="continue-level-one" type="button">CONTINUE</button>
+                <button class="level-action-button level-action-secondary" id="continue-level-one" type="button">CONTINUE TO LEVEL 2</button>
               </div>
               <p class="level-continue-notice">Level 2 is unlocked. Continue to enter the Advanced Cyber Laboratory.</p>
             </section>
@@ -345,6 +345,38 @@
             </section>
           </div>
 
+          <div class="level-completion-overlay" id="level-two-completion" hidden>
+            <section class="level-message-card level-completion-card final-victory-card" role="dialog" aria-modal="true" aria-labelledby="level-two-completion-title">
+              <p class="level-message-kicker">LEVEL 02 COMPLETED / AI RESTORED</p>
+              <span class="level-victory-mark" aria-hidden="true">✓</span>
+              <h2 id="level-two-completion-title">FINAL VICTORY</h2>
+              <p class="level-completion-progress" id="level-two-completion-progress">All laboratory systems restored.</p>
+              <p class="level-final-score">FINAL SCORE <strong id="level-two-completion-score">0</strong></p>
+              <div class="level-results-grid" aria-label="Final game results">
+                <div class="level-result-stat">
+                  <span>COMPLETION TIME</span>
+                  <strong id="level-two-completion-time">00:00</strong>
+                </div>
+                <div class="level-result-stat">
+                  <span>LAB SWITCHES</span>
+                  <strong id="level-two-completion-systems">0 / 4</strong>
+                </div>
+                <div class="level-result-stat">
+                  <span>PUZZLES SOLVED</span>
+                  <strong id="level-two-completion-puzzles">0 / 0</strong>
+                </div>
+                <div class="level-result-stat">
+                  <span>ENERGY REMAINING</span>
+                  <strong id="level-two-completion-energy">0%</strong>
+                </div>
+              </div>
+              <div class="level-two-game-over-actions">
+                <button class="level-action-button" id="replay-level-two-victory" type="button">REPLAY LEVEL 2</button>
+                <button class="level-action-button level-action-secondary" id="continue-after-final-victory" type="button">CONTINUE TO MAIN MENU</button>
+              </div>
+            </section>
+          </div>
+
           <div class="pause-overlay" id="pause-overlay" hidden>
             <section class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
               <p class="level-message-kicker">SIMULATION CONTROL</p>
@@ -356,9 +388,10 @@
 
           <div class="level-completion-overlay" id="timer-expired-overlay" hidden>
             <section class="level-message-card timer-expired-card" role="dialog" aria-modal="true" aria-labelledby="timer-expired-title">
-              <p class="level-message-kicker">SIMULATION TIMER / 00:00</p>
-              <h2 id="timer-expired-title">TIME EXPIRED</h2>
-              <p>The run has ended. Retry the level to start a fresh countdown.</p>
+              <p class="level-message-kicker">SIMULATION FAILED / TIME LIMIT</p>
+              <h2 id="timer-expired-title">GAME OVER</h2>
+              <p class="game-over-reason" id="timer-expired-level">Level incomplete.</p>
+              <p class="game-over-reason" id="timer-expired-reason">The countdown reached zero.</p>
               <p class="level-final-score">FINAL SCORE <strong id="timer-expired-score">0</strong></p>
               <p class="level-completion-progress" id="timer-expired-progress">0% complete</p>
               <div class="level-completion-actions">

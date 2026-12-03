@@ -1,6 +1,7 @@
 // Switch between the menu's pre-built screens without reloading the page.
 const screens = document.querySelectorAll("[data-screen]");
 const defaultGameLevel = "Level 1 — Beginner Debugging Laboratory";
+const levelTwoGameLevel = "Level 2 — Advanced Cyber Laboratory";
 const levelTimerDurationMilliseconds = 10 * 60 * 1000;
 const puzzleManager = new window.PuzzleManager(window.DEBUG_QUESTIONS);
 const gameState = {
@@ -110,6 +111,7 @@ function showScreen(screenName) {
   levelTwoIntroOverlay.hidden = !isLevelTwoEntry;
   levelOneCompletionOverlay.hidden = true;
   levelTwoGameOverOverlay.hidden = true;
+  levelTwoCompletionOverlay.hidden = true;
   pauseOverlay.hidden = true;
   timerExpiredOverlay.hidden = true;
   setDebugBotPreview(screenName === "coming-soon");
@@ -175,7 +177,25 @@ document.addEventListener("click", (event) => {
   }
 
   if (target.closest("#continue-level-one")) {
-    showScreen("level-select");
+    if (
+      !gameState.levelCompleted ||
+      !gameState.levelTwoUnlocked ||
+      !isLevelOneSelected()
+    ) {
+      return;
+    }
+    gameState.level = levelTwoGameLevel;
+    showScreen("game");
+    return;
+  }
+
+  if (target.closest("#replay-level-two-victory")) {
+    restartLevelTwo();
+    return;
+  }
+
+  if (target.closest("#continue-after-final-victory")) {
+    showScreen("main-menu");
     return;
   }
 
@@ -260,6 +280,9 @@ document.addEventListener("change", (event) => {
   });
   renderPuzzleUI();
   updateLevelProgressDisplay();
+  if (isLevelTwoActive()) {
+    completeLevelTwo();
+  }
 });
 
 document.addEventListener("input", (event) => {
@@ -1330,6 +1353,15 @@ const levelTwoGameOverScore = document.querySelector("#level-two-game-over-score
 const levelTwoGameOverEnergy = document.querySelector("#level-two-game-over-energy");
 const levelTwoGameOverAttempts = document.querySelector("#level-two-game-over-attempts");
 const levelTwoGameOverProgress = document.querySelector("#level-two-game-over-progress");
+const levelTwoCompletionOverlay = document.querySelector("#level-two-completion");
+const levelTwoCompletionProgress = document.querySelector("#level-two-completion-progress");
+const levelTwoCompletionScore = document.querySelector("#level-two-completion-score");
+const levelTwoCompletionTime = document.querySelector("#level-two-completion-time");
+const levelTwoCompletionSystems = document.querySelector("#level-two-completion-systems");
+const levelTwoCompletionPuzzles = document.querySelector("#level-two-completion-puzzles");
+const levelTwoCompletionEnergy = document.querySelector("#level-two-completion-energy");
+const timerExpiredLevel = document.querySelector("#timer-expired-level");
+const timerExpiredReason = document.querySelector("#timer-expired-reason");
 const levelTwoSystemStatus = {
   power: document.querySelector("#level-two-power-status"),
   security: document.querySelector("#level-two-security-status"),
@@ -1563,10 +1595,16 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false) {
 
 function prepareLevelTwo() {
   levelTwoGameOverOverlay.hidden = true;
+  levelTwoCompletionOverlay.hidden = true;
+  puzzleManager.resetProgress();
   gameState.levelTwoSystems.power = false;
   gameState.levelTwoSystems.security = false;
   gameState.levelTwoSystems.energy = false;
   gameState.levelTwoSystems.aiCore = false;
+  gameState.levelScoreStart = gameState.score;
+  gameState.levelCompleted = false;
+  gameState.terminalCompleted = false;
+  gameState.currentTerminalId = null;
   gameState.levelTwoDoors = window.LEVEL_TWO_DATA.doors.map((door) => ({
     id: door.id,
     openAmount: 0,
@@ -1599,6 +1637,7 @@ function prepareLevelOne() {
   puzzleManager.resetProgress();
   terminalOverlay.hidden = true;
   levelOneCompletionOverlay.hidden = true;
+  levelTwoCompletionOverlay.hidden = true;
   updateScoreDisplays();
   updateLevelOneProgress();
 }
@@ -1699,6 +1738,32 @@ function getLevelOnePerformance(incorrectAnswers) {
   return { rating: "B", detail: `${incorrectAnswers} INCORRECT ANSWERS — SYSTEM RESTORED` };
 }
 
+function stopGameplayForResult(status) {
+  gameState.active = false;
+  gameState.paused = false;
+  gameState.terminalOpen = false;
+  gameState.keys.clear();
+  previousGameFrameTime = 0;
+  document.body.classList.remove("game-active");
+  pauseOverlay.hidden = true;
+  pauseButton.setAttribute("aria-pressed", "false");
+  gameSimulationStatus.textContent = status;
+  if (terminalOverlay) {
+    terminalOverlay.hidden = true;
+  }
+  if (levelTwoNotificationTimeout) {
+    window.clearTimeout(levelTwoNotificationTimeout);
+    levelTwoNotificationTimeout = 0;
+  }
+  levelTwoNotification.hidden = true;
+  updateTerminalPrompt();
+  drawPlayer();
+  if (gameFrameId) {
+    window.cancelAnimationFrame(gameFrameId);
+    gameFrameId = 0;
+  }
+}
+
 function completeLevelOne() {
   const total = window.LEVEL_ONE_DATA.terminals.length;
   if (
@@ -1734,6 +1799,7 @@ function completeLevelOne() {
   levelOnePerformanceDetail.textContent = performance.detail;
   levelOneCompletionBonusDisplay.textContent = `+${gameState.completionBonus}`;
   updateScoreDisplays();
+  stopGameplayForResult("LEVEL COMPLETED");
   levelOneCompletionOverlay.hidden = false;
   updateTerminalPrompt();
   levelOneCompletionOverlay.querySelector("#restart-level-one").focus({ preventScroll: true });
@@ -1793,6 +1859,51 @@ function updateLevelProgressDisplay() {
   levelRemainingTerminals.textContent = remainingDescription;
 }
 
+function completeLevelTwo() {
+  if (
+    !isLevelTwoActive() ||
+    gameState.levelCompleted ||
+    gameState.gameOver
+  ) {
+    return false;
+  }
+
+  const puzzleProgress = puzzleManager.getProgress({
+    difficulty: difficultySelect.value,
+    level: window.LEVEL_TWO_DATA.id,
+  });
+  const progress = getCurrentLevelProgress();
+  if (
+    puzzleProgress.totalCount === 0 ||
+    !puzzleProgress.isComplete ||
+    progress.total === 0 ||
+    progress.completed !== progress.total
+  ) {
+    return false;
+  }
+
+  const activeSystems = Object.values(gameState.levelTwoSystems)
+    .filter(Boolean)
+    .length;
+
+  gameState.levelCompleted = true;
+  soundManager.play("levelComplete");
+  levelTwoCompletionProgress.textContent =
+    `All ${activeSystems} lab switches activated and ${puzzleProgress.completedCount} debugging puzzles solved.`;
+  levelTwoCompletionScore.textContent = String(gameState.score);
+  levelTwoCompletionTime.textContent = formatLevelOneTime(gameState.levelElapsedMilliseconds);
+  levelTwoCompletionSystems.textContent = `${activeSystems} / 4`;
+  levelTwoCompletionPuzzles.textContent =
+    `${puzzleProgress.completedCount} / ${puzzleProgress.totalCount}`;
+  levelTwoCompletionEnergy.textContent = `${gameState.levelTwoResources.energy}%`;
+  updateScoreDisplays();
+  stopGameplayForResult("FINAL VICTORY");
+  levelTwoCompletionOverlay.hidden = false;
+  levelTwoCompletionOverlay.querySelector("#continue-after-final-victory")
+    .focus({ preventScroll: true });
+  return true;
+}
+
 function showTimerExpired() {
   if (gameState.gameOver || gameState.levelCompleted) {
     return;
@@ -1801,11 +1912,16 @@ function showTimerExpired() {
   gameState.levelTimeRemainingMilliseconds = 0;
   gameState.gameOver = true;
   soundManager.play("gameOver");
+  timerExpiredLevel.textContent = isLevelOneSelected()
+    ? window.LEVEL_ONE_DATA.title
+    : window.LEVEL_TWO_DATA.title;
+  timerExpiredReason.textContent =
+    "The ten-minute countdown reached zero before the level objective was completed.";
   timerExpiredScore.textContent = String(gameState.score);
   const { completed, total } = getCurrentLevelProgress();
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
   timerExpiredProgress.textContent = `${percent}% complete (${completed} / ${total})`;
-  setGameActive(false);
+  stopGameplayForResult("GAME OVER");
   timerExpiredOverlay.hidden = false;
   retryTimedLevelButton.focus({ preventScroll: true });
 }
@@ -2087,7 +2203,7 @@ function showLevelTwoNotification(message, severity) {
 }
 
 function showLevelTwoGameOver(reason) {
-  if (gameState.gameOver || !isLevelTwoSelected()) {
+  if (gameState.gameOver || gameState.levelCompleted || !isLevelTwoSelected()) {
     return;
   }
 
@@ -2105,12 +2221,8 @@ function showLevelTwoGameOver(reason) {
   levelTwoGameOverProgress.textContent =
     `${progress.completedCount} / ${progress.totalCount} puzzles completed`;
 
-  if (levelTwoNotificationTimeout) {
-    window.clearTimeout(levelTwoNotificationTimeout);
-    levelTwoNotificationTimeout = 0;
-  }
-  levelTwoNotification.hidden = true;
-  setGameActive(false);
+  levelTwoCompletionOverlay.hidden = true;
+  stopGameplayForResult("GAME OVER");
   levelTwoGameOverOverlay.hidden = false;
   levelTwoGameOverOverlay.querySelector("#retry-level-two").focus({ preventScroll: true });
 }
@@ -2176,6 +2288,9 @@ function toggleLevelTwoSwitch(switchItem) {
     }
   } else {
     showLevelTwoNotification(messages[switchItem.system], "success");
+  }
+  if (isNowOn) {
+    completeLevelTwo();
   }
 }
 
@@ -2398,6 +2513,9 @@ function submitDebugAnswer(answer) {
   updateScoreDisplays();
   renderPuzzleUI();
   updateLevelProgressDisplay();
+  if (isLevelTwoActive() && completeLevelTwo()) {
+    return;
+  }
 
   const nextAction = gameState.terminalCompleted
     ? terminalOverlay.querySelector("[data-terminal-close]")
@@ -3037,6 +3155,10 @@ function runGameFrame(timestamp) {
   updateLevelTwoHazards(deltaSeconds);
   updatePlayer(deltaSeconds);
   checkLevelTwoHazardCollisions(timestamp);
+  if (!gameState.active) {
+    gameFrameId = 0;
+    return;
+  }
   drawDebugBot(timestamp);
   if (reducedMotion.matches && (isLevelOneActive() || isLevelTwoActive())) {
     redrawGameBackground();
@@ -3146,9 +3268,11 @@ window.addEventListener("keydown", (event) => {
             ? levelOneCompletionOverlay
             : !levelTwoGameOverOverlay.hidden
               ? levelTwoGameOverOverlay
-              : !timerExpiredOverlay.hidden
-                ? timerExpiredOverlay
-                : null;
+              : !levelTwoCompletionOverlay.hidden
+                ? levelTwoCompletionOverlay
+                : !timerExpiredOverlay.hidden
+                  ? timerExpiredOverlay
+                  : null;
 
   if (event.key === "Tab" && activeDialog) {
     trapFocusWithin(activeDialog, event);

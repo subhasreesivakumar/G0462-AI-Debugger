@@ -195,7 +195,6 @@ These remain future features beyond the current Level 1 and Level 2 prototypes:
 - More interactive systems and varied puzzle rules.
 - Further resource tuning and balancing.
 - Persistent level progression and saved progress.
-- Victory behavior for Level 2.
 - Music and additional accessibility options.
 - More laboratories, puzzle variations, hints, and difficulty tuning.
 
@@ -233,8 +232,8 @@ Enemies, saved progression, and additional level systems are not implemented.
 Phase 11 adds a live Level 1 timer and a victory-results screen. The results
 report the final score, a 100-point completion bonus, completion time, puzzles
 solved, unlimited remaining attempts, and a performance rating based on
-incorrect answers. Retry starts a fresh Level 1 run, Main Menu returns to the
-menu, and Continue opens Level Select with the unlocked Level 2 card.
+incorrect answers. Retry starts a fresh Level 1 run and Main Menu returns to
+the menu. Phase 18 updates Continue to open the Level 2 introduction directly.
 
 Phase 12 adds a separate 2D Advanced Cyber Laboratory backdrop with three
 visual sections: blue-lit server racks and data displays, purple energy
@@ -305,6 +304,21 @@ difficulty. Level 2's existing energy meter is presented as player
 integrity/energy and continues to use the Phase 14 resource logic. Level 1 has
 no health resource, so its HUD clearly shows unlimited debugging attempts and
 does not display a fabricated health bar.
+
+## 17. Phase 18 win and lose results
+
+Completing all three Level 1 terminals awards the existing completion bonus,
+shows the final score and active-play completion time, and unlocks Level 2.
+Continue enters the Level 2 introduction directly. Level 2 victory requires
+all four lab switches to be active and every puzzle in a non-empty selected
+difficulty pool to be solved; its final screen reports the score, time,
+systems, puzzles, and remaining energy.
+
+Timer expiry and Level 2 resource failure stop gameplay and show a failure
+reason, final score, and retry or main-menu actions. Retrying resets the
+current level's progress, timer, and applicable resources without resetting
+the shared score. Result guards prevent duplicate completion or failure
+screens.
 
 ## Phase 02 scope
 
