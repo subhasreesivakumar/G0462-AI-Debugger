@@ -1790,7 +1790,9 @@ function completeLevelOne() {
   gameState.levelTwoUnlocked = true;
   updateLevelTwoUnlockUI();
   levelOneCompletionProgress.textContent = `${total} / ${total} terminals fixed`;
-  levelOneEarnedScore.textContent = String(gameState.score - gameState.levelScoreStart);
+  levelOneEarnedScore.textContent = String(
+    gameState.score - gameState.levelScoreStart - gameState.completionBonus,
+  );
   levelOneFinalScore.textContent = String(gameState.score);
   levelOneCompletionTime.textContent = formatLevelOneTime(gameState.levelElapsedMilliseconds);
   levelOnePuzzlesSolved.textContent = `${puzzleProgress.completedCount} / ${puzzleProgress.totalCount}`;

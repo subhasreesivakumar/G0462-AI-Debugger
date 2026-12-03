@@ -18,7 +18,8 @@ environment. Phase 13 adds four togglable system switches, status feedback,
 and doors that animate and open when their required systems are online. Phase
 14 adds Level 2 energy and limited debugging attempts; Phase 15 adds the Cyber
 Virus, energy hazards, and solid server racks. Level 1 remains an
-unlimited-attempt practice level. New Level 2 puzzles remain future work.
+unlimited-attempt practice level. Level 2 includes debugging puzzles at
+multiple difficulty settings.
 
 ## Project files
 
@@ -55,8 +56,8 @@ Phase 07 adds the interactive terminal, and Phase 08 adds five debugging
 questions. Phase 09 adds randomized puzzle management. Phase 10 makes the
 Beginner Cyber Lab playable with three terminals, obstacles, progress, and a
 completion/restart flow. Phase 11 adds timed results, a completion bonus, and
-retry/menu/continue actions. Full Level 2 puzzle gameplay, enemies, and saved
-progression remain future work. Phase 12 adds the unlock-gated Level 2
+retry/menu/continue actions. Additional Level 2 puzzles and saved progression
+remain future work. Phase 12 adds the unlock-gated Level 2
 introduction and its animated Server Room, Energy Control Room, and Main AI
 Core environment.
 Phase 13 adds the Power, Security, Energy, and AI Core switches, interactive
