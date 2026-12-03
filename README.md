@@ -47,6 +47,18 @@ No installation, external libraries, or paid APIs are required.
 The project can also be hosted with any simple local static web server, but one
 is not required to play the current level.
 
+## GitHub Pages deployment
+
+This is a static site, so it has no production build command or dependency
+installation step. The workflow at `.github/workflows/pages.yml` publishes the
+repository root when changes are pushed to `main` and can also be started
+manually from the Actions tab. If Pages has not been enabled for the repository,
+select **GitHub Actions** as the source in **Settings → Pages**.
+
+The project-site URL is
+<https://subhasreesivakumar.github.io/G0462-AI-Debugger/> after the deployment
+workflow completes successfully.
+
 ## Phase boundary
 
 Phase 01 established the project structure, Phase 02 documents the game design,
