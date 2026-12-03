@@ -14,6 +14,7 @@
     <script src="js/puzzle-manager.js" defer></script>
     <script src="js/level-one.js" defer></script>
     <script src="js/level-two.js" defer></script>
+    <script src="js/sound-manager.js" defer></script>
     <script src="js/main.js" defer></script>
   </head>
   <body>
@@ -115,18 +116,34 @@
         <section class="screen sub-screen" data-screen="settings" aria-labelledby="settings-title" hidden>
           <p class="eyebrow">SYSTEM CONFIGURATION</p>
           <h2 id="settings-title">SETTINGS</h2>
-          <p class="screen-description">Sound preferences for a future game session.</p>
+          <p class="screen-description">Adjust game sound effects and master volume.</p>
           <div class="settings-list">
             <div class="setting-row">
-              <div><h3>Sound effects</h3><p>Interface and game sounds</p></div>
-              <button class="toggle-button" type="button" aria-label="Toggle sound effects" aria-pressed="false"><span class="toggle-track"><span class="toggle-knob"></span></span><span class="toggle-label">OFF</span></button>
+              <div><h3>Sound effects</h3><p>Game feedback and interactions</p></div>
+              <button class="toggle-button" id="sound-effects-toggle" type="button" aria-label="Toggle sound effects" aria-pressed="true"><span class="toggle-track"><span class="toggle-knob"></span></span><span class="toggle-label">ON</span></button>
             </div>
             <div class="setting-row">
-              <div><h3>Music</h3><p>Background music</p></div>
+              <div><h3>Music</h3><p>No music track is included yet</p></div>
               <button class="toggle-button" type="button" aria-label="Toggle music" aria-pressed="false"><span class="toggle-track"><span class="toggle-knob"></span></span><span class="toggle-label">OFF</span></button>
             </div>
+            <div class="setting-row volume-setting-row">
+              <div>
+                <h3><label for="master-volume">Master volume</label></h3>
+                <p>Sound effects <output id="master-volume-value" for="master-volume">65%</output></p>
+              </div>
+              <input
+                class="volume-slider"
+                id="master-volume"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="65"
+                aria-label="Master volume"
+              >
+            </div>
           </div>
-          <p class="info-note">These controls are a menu preview; audio is not connected yet.</p>
+          <p class="info-note">Sound effects use local audio files. Music is not included in this phase.</p>
           <button class="back-button" type="button" data-screen-target="main-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
         </section>
 

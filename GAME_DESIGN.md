@@ -196,7 +196,7 @@ These remain future features beyond the current Level 1 and Level 2 prototypes:
 - Persistent level progression and saved progress.
 - Additional timers and expanded results for future levels.
 - Pause and victory behavior for Level 2.
-- Sound effects, music, and accessibility options.
+- Music and additional accessibility options.
 - More laboratories, puzzle variations, hints, and difficulty tuning.
 
 ## 11. Phase 07–10 debugging prototype
@@ -277,6 +277,20 @@ damage while contact persists. Server racks block movement, while a lower
 maintenance lane keeps the existing switches and routes accessible. Hazards
 are limited to Level 2, and opening its debug terminal pauses hazard movement
 and damage.
+
+## 15. Phase 16 sound effects
+
+The game uses short, original WAV files stored locally in `assets/sounds/`.
+A reusable sound manager shares one audio element per effect, applies the
+master volume, and safely ignores audio that cannot be loaded or played.
+Sound effects remain silent until the player interacts with the page, in line
+with browser autoplay rules.
+
+Sound cues cover movement, opening a debug terminal, correct and incorrect
+answers, system switches, doors, low and critical energy, energy restoration,
+hazard damage, Level 1 completion, and game over. The Settings screen can turn
+effects off or adjust their shared volume. Both preferences are saved in the
+browser using local storage. Music is not included.
 
 ## Phase 02 scope
 

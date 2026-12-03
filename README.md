@@ -29,8 +29,9 @@ unlimited-attempt practice level. New Level 2 puzzles remain future work.
 - `js/level-two.js` — defines Level 2 sections, switches, doors, solid server racks, hazards, starting position, and introduction.
 - `js/debug-questions.js` — stores the Phase 08 questions and added puzzles, grouped by difficulty, level, and category.
 - `js/puzzle-manager.js` — validates puzzle data, selects random uncompleted puzzles, checks answers, tracks progress, and calculates rewards.
+- `js/sound-manager.js` — reuses local audio elements for gameplay sound effects and stores the player's sound preferences.
 - `assets/images/` — reserved for image assets in a future phase.
-- `assets/sounds/` — reserved for audio assets in a future phase.
+- `assets/sounds/` — contains the short, original WAV effects used by the game.
 - `GAME_DESIGN.md` — game concept, story, visual design, planned screens, levels, and HUD.
 - `.gitignore` — excludes common local editor and operating-system files from Git.
 
@@ -64,3 +65,7 @@ Phase 14 adds a 100% energy meter, five Level 2 debugging attempts, generator
 restoration, resource warnings, and a retryable game-over screen.
 Phase 15 adds the patrolling Cyber Virus, electric floor, laser barrier, moving
 energy field, hazard cooldown and damage feedback, and server-rack collisions.
+Phase 16 adds local sound effects for movement, debugging, switches and doors,
+energy warnings and restoration, hazards, and game states. The Settings screen
+controls sound effects and master volume; preferences are saved in the
+browser. Music is not included.

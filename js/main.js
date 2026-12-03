@@ -48,6 +48,20 @@ const levelOneCompletionBonus = 100;
 const levelTwoMaximumEnergy = 100;
 const levelTwoStartingAttempts = 5;
 const levelTwoGeneratorRestoreAmount = 25;
+const soundManager = new window.SoundManager({
+  movement: { src: "assets/sounds/movement.wav", gain: 0.13, cooldownMs: 440 },
+  terminalOpen: { src: "assets/sounds/terminal-open.wav", gain: 0.42, cooldownMs: 300 },
+  debugSuccess: { src: "assets/sounds/debug-success.wav", gain: 0.4, cooldownMs: 240 },
+  debugError: { src: "assets/sounds/debug-error.wav", gain: 0.32, cooldownMs: 240 },
+  switch: { src: "assets/sounds/switch-activate.wav", gain: 0.38, cooldownMs: 240 },
+  doorOpen: { src: "assets/sounds/door-open.wav", gain: 0.36, cooldownMs: 650 },
+  lowEnergy: { src: "assets/sounds/energy-low.wav", gain: 0.32, cooldownMs: 1800 },
+  criticalEnergy: { src: "assets/sounds/energy-critical.wav", gain: 0.4, cooldownMs: 1200 },
+  energyRestore: { src: "assets/sounds/energy-restore.wav", gain: 0.38, cooldownMs: 260 },
+  damage: { src: "assets/sounds/damage.wav", gain: 0.4, cooldownMs: 1100 },
+  levelComplete: { src: "assets/sounds/level-complete.wav", gain: 0.45, cooldownMs: 700 },
+  gameOver: { src: "assets/sounds/game-over.wav", gain: 0.42, cooldownMs: 700 },
+});
 let gameFrameId = 0;
 let previousGameFrameTime = 0;
 let redrawGameBackground = () => {};
@@ -115,6 +129,8 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  soundManager.unlock();
+
   if (target.closest("#begin-level-one")) {
     startLevelOne();
     return;
@@ -162,6 +178,13 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  const soundEffectsToggle = target.closest("#sound-effects-toggle");
+  if (soundEffectsToggle) {
+    soundManager.setEnabled(!soundManager.isEnabled());
+    updateAudioSettingsControls();
+    return;
+  }
+
   const navigationButton = target.closest("[data-screen-target]");
 
   if (navigationButton) {
@@ -198,6 +221,12 @@ document.addEventListener("click", (event) => {
 
 document.addEventListener("change", (event) => {
   const target = event.target;
+  if (target instanceof HTMLInputElement && target.id === "master-volume") {
+    soundManager.setMasterVolume(Number(target.value) / 100);
+    updateAudioSettingsControls();
+    return;
+  }
+
   if (!(target instanceof HTMLSelectElement) || target.id !== "puzzle-difficulty") {
     return;
   }
@@ -207,6 +236,16 @@ document.addEventListener("change", (event) => {
     level: getCurrentPuzzleLevel(),
   });
   renderPuzzleUI();
+});
+
+document.addEventListener("input", (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement) || target.id !== "master-volume") {
+    return;
+  }
+
+  soundManager.setMasterVolume(Number(target.value) / 100, false);
+  updateAudioSettingsControls();
 });
 
 // Draw a decorative side-view laboratory behind the menu.
@@ -1264,6 +1303,9 @@ const levelTwoSystemStatus = {
 const levelTwoNotification = document.querySelector("#level-two-notification");
 const difficultyControl = document.querySelector("#puzzle-difficulty-control");
 const gameControlCopy = document.querySelector("#game-control-copy");
+const soundEffectsToggle = document.querySelector("#sound-effects-toggle");
+const masterVolumeInput = document.querySelector("#master-volume");
+const masterVolumeValue = document.querySelector("#master-volume-value");
 const terminalKicker = document.querySelector("#terminal-kicker");
 const terminalTitle = document.querySelector("#debug-terminal-title");
 const terminalPromptLabel = document.querySelector("#terminal-prompt-label");
@@ -1289,6 +1331,16 @@ function isLevelTwoSelected() {
 function isLevelTwoActive() {
   return gameState.active && isLevelTwoSelected();
 }
+
+function updateAudioSettingsControls() {
+  const enabled = soundManager.isEnabled();
+  soundEffectsToggle.setAttribute("aria-pressed", String(enabled));
+  soundEffectsToggle.querySelector(".toggle-label").textContent = enabled ? "ON" : "OFF";
+  masterVolumeInput.value = String(Math.round(soundManager.getMasterVolume() * 100));
+  masterVolumeValue.textContent = `${masterVolumeInput.value}%`;
+}
+
+updateAudioSettingsControls();
 
 function updateLevelTwoUnlockUI() {
   const isUnlocked = gameState.levelTwoUnlocked;
@@ -1351,8 +1403,12 @@ function changeLevelTwoEnergy(amount) {
 
   if (previousEnergy >= 15 && nextEnergy < 15) {
     showLevelTwoNotification("CRITICAL ENERGY — RESTORE POWER IMMEDIATELY.", "error");
+    if (nextEnergy > 0) {
+      soundManager.play("criticalEnergy");
+    }
   } else if (previousEnergy >= 30 && nextEnergy < 30) {
     showLevelTwoNotification("LOW ENERGY — USE THE ENERGY GENERATOR.", "warning");
+    soundManager.play("lowEnergy");
   }
 
   if (nextEnergy === 0) {
@@ -1562,6 +1618,7 @@ function completeLevelOne() {
     return;
   }
 
+  soundManager.play("levelComplete");
   stopLevelOneTimer();
   gameState.levelCompleted = true;
   if (gameState.completionBonus === 0) {
@@ -1895,6 +1952,7 @@ function showLevelTwoGameOver(reason) {
     level: window.LEVEL_TWO_DATA.id,
   });
   gameState.gameOver = true;
+  soundManager.play("gameOver");
   levelTwoGameOverReason.textContent = reason;
   levelTwoGameOverScore.textContent = String(gameState.score);
   levelTwoGameOverEnergy.textContent = `${gameState.levelTwoResources.energy}%`;
@@ -1936,6 +1994,7 @@ function handleIncorrectLevelTwoAnswer() {
 function toggleLevelTwoSwitch(switchItem) {
   const isNowOn = !gameState.levelTwoSystems[switchItem.system];
   gameState.levelTwoSystems[switchItem.system] = isNowOn;
+  soundManager.play("switch");
 
   if (switchItem.system === "aiCore" && isNowOn) {
     gameState.aiCoreActivationFlashUntil = performance.now() + 1200;
@@ -1963,6 +2022,7 @@ function toggleLevelTwoSwitch(switchItem) {
     if (!resources.energyRestorationUsed && resources.energy < levelTwoMaximumEnergy) {
       const restored = changeLevelTwoEnergy(levelTwoGeneratorRestoreAmount);
       resources.energyRestorationUsed = true;
+      soundManager.play("energyRestore");
       showLevelTwoNotification(`ENERGY RESTORED +${restored}%. GENERATOR ONLINE.`, "success");
     } else if (resources.energyRestorationUsed) {
       showLevelTwoNotification("ENERGY GENERATOR ONLINE — RESTORATION ALREADY USED.", "warning");
@@ -2093,6 +2153,7 @@ function openDebugTerminal() {
   }
 
   gameState.terminalOpen = true;
+  soundManager.play("terminalOpen");
   gameState.keys.clear();
   if (
     !puzzleManager.currentPuzzle ||
@@ -2165,6 +2226,7 @@ function submitDebugAnswer(answer) {
     return;
   }
   if (!result.isCorrect) {
+    soundManager.play("debugError");
     if (isLevelOneActive()) {
       gameState.incorrectAnswerCount += 1;
     } else if (isLevelTwoActive()) {
@@ -2178,9 +2240,12 @@ function submitDebugAnswer(answer) {
     return;
   }
 
+  soundManager.play("debugSuccess");
   gameState.score += result.pointsAwarded;
   if (isLevelTwoActive()) {
-    changeLevelTwoEnergy(5);
+    if (changeLevelTwoEnergy(5) > 0) {
+      soundManager.play("energyRestore");
+    }
   }
   if (isLevelOneActive() && gameState.currentTerminalId) {
     gameState.completedTerminalIds.add(gameState.currentTerminalId);
@@ -2685,6 +2750,7 @@ function checkLevelTwoHazardCollisions(timestamp) {
   gameState.levelTwoHazards.damageFlashUntil = timestamp + 720;
   changeLevelTwoEnergy(-15);
   if (!gameState.gameOver) {
+    soundManager.play("damage");
     showLevelTwoNotification(
       `${contactedHazard.label} CONTACT — 15% ENERGY LOST.`,
       "error",
@@ -2741,6 +2807,9 @@ function updateLevelTwoDoors(deltaSeconds) {
       gameState.y < doorData.y + doorData.height &&
       gameState.y + robotHeight > doorData.y;
     const target = areLevelTwoDoorRequirementsMet(doorData) || playerOverlapsDoorway ? 1 : 0;
+    if (target > 0 && doorState.openAmount <= 0.001) {
+      soundManager.play("doorOpen");
+    }
     doorState.openAmount += Math.sign(target - doorState.openAmount) *
       Math.min(Math.abs(target - doorState.openAmount), movement);
   });
@@ -2934,6 +3003,8 @@ window.addEventListener("keydown", (event) => {
     return;
   }
 
+  soundManager.unlock();
+
   if (gameState.levelCompleted) {
     return;
   }
@@ -2961,6 +3032,7 @@ window.addEventListener("keydown", (event) => {
   }
 
   event.preventDefault();
+  soundManager.play("movement");
   gameState.keys.add(event.code);
 });
 
