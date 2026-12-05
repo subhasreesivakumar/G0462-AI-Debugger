@@ -226,4 +226,104 @@ for (let index = 0; index <= panels.length; index += 1) {
     levels: ["level-2"],
     category: "multi-step-logic",
   },
+  {
+    puzzleId: "logic-master-countdown",
+    title: "Fix the countdown loop",
+    question: "The countdown must print 5, 4, 3, 2, 1, but the loop skips 5 and ends at 1. Which loop is correct?",
+    codeSnippet: `for (let count = 5; count > 0; count -= 2) {
+  console.log(count);
+}`,
+    choices: [
+      { id: "a", text: "Change count > 0 to count >= 0 and count -= 2 to count -= 1." },
+      { id: "b", text: "Change count -= 2 to count -= 1." },
+      { id: "c", text: "Change count = 5 to count = 4." },
+    ],
+    correctAnswer: "b",
+    explanation: "Starting at 5 and decreasing by 1 until count is 0 prints every value 5 through 1.",
+    difficulty: "HARD",
+    pointsReward: 300,
+    levels: ["level-3"],
+    category: "loop",
+  },
+  {
+    puzzleId: "logic-master-temperature",
+    title: "Repair the temperature gate",
+    question: "The reactor is safe only above 20 degrees and at or below 80 degrees. Which condition is correct?",
+    codeSnippet: `const safeTemperature =
+  temperature >= 20 && temperature > 80;`,
+    choices: [
+      { id: "a", text: "temperature > 20 && temperature <= 80" },
+      { id: "b", text: "temperature >= 20 || temperature <= 80" },
+      { id: "c", text: "temperature > 20 || temperature > 80" },
+    ],
+    correctAnswer: "a",
+    explanation: "The lower limit is exclusive and the upper limit is inclusive, so use > 20 and <= 80.",
+    difficulty: "HARD",
+    pointsReward: 300,
+    levels: ["level-3"],
+    category: "comparison",
+  },
+  {
+    puzzleId: "logic-master-operator-precedence",
+    title: "Group the authorization checks",
+    question: "Authorization requires ADMIN, or USER with VERIFICATION, and never when LOCKDOWN is active.",
+    codeSnippet: `function authorized(role, verified, lockdown) {
+  return role === "admin" || role === "user"
+    && verified && !lockdown;
+}`,
+    choices: [
+      { id: "a", text: "Remove ! from !lockdown." },
+      { id: "b", text: "(role === \"admin\" || role === \"user\" && verified) && !lockdown" },
+      { id: "c", text: "(role === \"admin\" || (role === \"user\" && verified)) && !lockdown" },
+    ],
+    correctAnswer: "c",
+    explanation: "An admin should not require verification, while a user does. Group those alternatives before applying the lockdown check.",
+    difficulty: "HARD",
+    pointsReward: 350,
+    levels: ["level-3"],
+    category: "logical-operators",
+  },
+  {
+    puzzleId: "logic-master-fibonacci",
+    title: "Correct the sequence accumulator",
+    question: "The loop must sum the first 6 Fibonacci values, starting at 1 and 1. Which corrected assignment sequence works?",
+    codeSnippet: `let previous = 1;
+let current = 1;
+let total = 0;
+for (let step = 0; step < 6; step += 1) {
+  total += previous;
+  previous = previous;
+  current = previous + current;
+}`,
+    choices: [
+      { id: "a", text: "Add total twice, then set previous = current." },
+      { id: "b", text: "Set previous = current, then current = previous + current." },
+      { id: "c", text: "Save next = previous + current; set previous = current; set current = next." },
+    ],
+    correctAnswer: "c",
+    explanation: "Saving next before updates prevents the old previous value from being lost while advancing the pair.",
+    difficulty: "HARD",
+    pointsReward: 350,
+    levels: ["level-3"],
+    category: "variable-loop",
+  },
+  {
+    puzzleId: "logic-master-array-filter",
+    title: "Repair the duplicate data filter",
+    question: "Keep only positive values that are also multiples of 3, but never include 0. Which condition is correct?",
+    codeSnippet: `const kept = values.filter((value) => 
+  value > 0 && value % 3 !== 0
+);`,
+    choices: [
+      { id: "a", text: "value >= 0 || value % 3 === 0" },
+      { id: "b", text: "value > 0 && value % 3 === 0" },
+      { id: "c", text: "value < 0 && value % 3 === 0" },
+    ],
+    correctAnswer: "b",
+    explanation: "Positive values use > 0, and exact multiples use remainder === 0.",
+    difficulty: "HARD",
+    pointsReward: 300,
+    levels: ["level-3"],
+    category: "variable-operator",
+  },
 ];
