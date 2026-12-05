@@ -58,6 +58,57 @@ const levelTwoMaximumEnergy = 100;
 const levelTwoStartingAttempts = 5;
 const levelFiveStartingAttempts = 4;
 const levelTwoGeneratorRestoreAmount = 25;
+const progressStorageKey = "g0462-ai-debugger-progress";
+
+gameState.completedLevels = new Set();
+gameState.bestScores = {};
+
+function loadProgress() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(progressStorageKey) || "{}");
+    const completedLevels = Array.isArray(saved.completedLevels)
+      ? saved.completedLevels
+      : [];
+    gameState.completedLevels = new Set(
+      completedLevels.filter((level) => /^level-[1-5]$/.test(level)),
+    );
+    gameState.bestScores = saved.bestScores &&
+      typeof saved.bestScores === "object"
+      ? saved.bestScores
+      : {};
+
+    gameState.levelTwoUnlocked = gameState.completedLevels.has("level-1");
+    gameState.levelThreeUnlocked = gameState.completedLevels.has("level-2");
+    gameState.levelFourUnlocked = gameState.completedLevels.has("level-3");
+    gameState.levelFiveUnlocked = gameState.completedLevels.has("level-4");
+  } catch (error) {
+    gameState.completedLevels = new Set();
+    gameState.bestScores = {};
+  }
+}
+
+function saveProgress() {
+  try {
+    window.localStorage.setItem(progressStorageKey, JSON.stringify({
+      completedLevels: Array.from(gameState.completedLevels),
+      bestScores: gameState.bestScores,
+    }));
+  } catch (error) {
+    // Progress remains available for the current session if storage is unavailable.
+  }
+}
+
+function recordCompletedLevel(levelId, score) {
+  gameState.completedLevels.add(levelId);
+  const previousBest = Number(gameState.bestScores[levelId] || 0);
+  if (Number.isFinite(score) && score > previousBest) {
+    gameState.bestScores[levelId] = score;
+  }
+  saveProgress();
+  updateLevelTwoUnlockUI();
+}
+
+loadProgress();
 const soundManager = new window.SoundManager({
   movement: { src: "assets/sounds/movement.wav", gain: 0.13, cooldownMs: 440 },
   terminalOpen: { src: "assets/sounds/terminal-open.wav", gain: 0.42, cooldownMs: 300 },
@@ -265,34 +316,34 @@ document.addEventListener("click", (event) => {
     ) {
       return;
     }
+    gameState.level = levelTwoGameLevel;
+    showScreen("game");
+    return;
+  }
 
-    if (target.closest("#continue-level-two")) {
-      if (!gameState.levelCompleted || !gameState.levelThreeUnlocked || !isLevelTwoSelected()) {
-        return;
-      }
-
-      if (target.closest("#continue-level-three")) {
-        if (!gameState.levelCompleted || !gameState.levelFourUnlocked || !isLevelThreeSelected()) {
-          return;
-        }
-
-        if (target.closest("#continue-level-four")) {
-          if (!gameState.levelCompleted || !gameState.levelFiveUnlocked || !isLevelFourSelected()) {
-            return;
-          }
-          gameState.level = levelFiveGameLevel;
-          showScreen("game");
-          return;
-        }
-        gameState.level = levelFourGameLevel;
-        showScreen("game");
-        return;
-      }
-      gameState.level = levelThreeGameLevel;
-      showScreen("game");
+  if (target.closest("#continue-level-two")) {
+    if (!gameState.levelCompleted || !gameState.levelThreeUnlocked || !isLevelTwoSelected()) {
       return;
     }
-    gameState.level = levelTwoGameLevel;
+    gameState.level = levelThreeGameLevel;
+    showScreen("game");
+    return;
+  }
+
+  if (target.closest("#continue-level-three")) {
+    if (!gameState.levelCompleted || !gameState.levelFourUnlocked || !isLevelThreeSelected()) {
+      return;
+    }
+    gameState.level = levelFourGameLevel;
+    showScreen("game");
+    return;
+  }
+
+  if (target.closest("#continue-level-four")) {
+    if (!gameState.levelCompleted || !gameState.levelFiveUnlocked || !isLevelFourSelected()) {
+      return;
+    }
+    gameState.level = levelFiveGameLevel;
     showScreen("game");
     return;
   }
@@ -1455,6 +1506,7 @@ const levelFiveCard = document.querySelector("#level-five-card");
 const levelFiveStatus = document.querySelector("#level-five-status");
 const levelFiveDescription = document.querySelector("#level-five-description");
 const levelFiveAction = document.querySelector("#level-five-action");
+const levelOneStatus = document.querySelector("#level-one-status");
 const levelTwoSystemsPanel = document.querySelector("#level-two-systems-panel");
 const levelTwoResourcesPanel = document.querySelector("#level-two-resources-panel");
 const levelTwoEnergyTrack = document.querySelector("#level-two-energy-track");
@@ -1629,11 +1681,19 @@ function updateAudioSettingsControls() {
 updateAudioSettingsControls();
 
 function updateLevelTwoUnlockUI() {
+  const levelOneBest = Number(gameState.bestScores["level-1"] || 0);
+  levelOneStatus.textContent = gameState.completedLevels.has("level-1")
+    ? `COMPLETED${levelOneBest ? ` • BEST ${levelOneBest}` : ""}`
+    : "BEGINNER";
+
   const isUnlocked = gameState.levelTwoUnlocked;
   levelTwoCard.disabled = !isUnlocked;
   levelTwoCard.setAttribute("aria-disabled", String(!isUnlocked));
   levelTwoCard.classList.toggle("is-unlocked", isUnlocked);
-  levelTwoStatus.textContent = isUnlocked ? "UNLOCKED" : "LOCKED";
+  const levelTwoBest = Number(gameState.bestScores["level-2"] || 0);
+  levelTwoStatus.textContent = isUnlocked
+    ? `UNLOCKED${levelTwoBest ? ` • BEST ${levelTwoBest}` : ""}`
+    : "LOCKED";
   levelTwoDescription.textContent = isUnlocked
     ? "Explore the Server Room, Energy Control Room, and Main AI Core."
     : "Complete Level 1 to unlock this laboratory.";
@@ -1645,7 +1705,10 @@ function updateLevelTwoUnlockUI() {
   levelThreeCard.disabled = !isLevelThreeUnlocked;
   levelThreeCard.setAttribute("aria-disabled", String(!isLevelThreeUnlocked));
   levelThreeCard.classList.toggle("is-unlocked", isLevelThreeUnlocked);
-  levelThreeStatus.textContent = isLevelThreeUnlocked ? "UNLOCKED" : "LOCKED";
+  const levelThreeBest = Number(gameState.bestScores["level-3"] || 0);
+  levelThreeStatus.textContent = isLevelThreeUnlocked
+    ? `UNLOCKED${levelThreeBest ? ` • BEST ${levelThreeBest}` : ""}`
+    : "LOCKED";
   levelThreeDescription.textContent = isLevelThreeUnlocked
     ? "Solve the hardest conditions, loops, variables, and operator puzzles."
     : "Complete Level 2 to unlock this laboratory.";
@@ -1653,7 +1716,10 @@ function updateLevelTwoUnlockUI() {
     ? "ENTER LOGIC MASTER "
     : "LOCKED — COMPLETE LEVEL 2 ";
 
-  levelFourStatus.textContent = gameState.levelFourUnlocked ? "UNLOCKED" : "LOCKED";
+  const levelFourBest = Number(gameState.bestScores["level-4"] || 0);
+  levelFourStatus.textContent = gameState.levelFourUnlocked
+    ? `UNLOCKED${levelFourBest ? ` • BEST ${levelFourBest}` : ""}`
+    : "LOCKED";
   levelFourCard.classList.toggle("is-unlocked", gameState.levelFourUnlocked);
   levelFourCard.disabled = !gameState.levelFourUnlocked;
   levelFourCard.setAttribute("aria-disabled", String(!gameState.levelFourUnlocked));
@@ -1664,7 +1730,10 @@ function updateLevelTwoUnlockUI() {
     ? "ENTER SECURITY CHALLENGE "
     : "LOCKED — COMPLETE LEVEL 3 ";
 
-  levelFiveStatus.textContent = gameState.levelFiveUnlocked ? "UNLOCKED" : "LOCKED";
+  const levelFiveBest = Number(gameState.bestScores["level-5"] || 0);
+  levelFiveStatus.textContent = gameState.levelFiveUnlocked
+    ? `UNLOCKED${levelFiveBest ? ` • BEST ${levelFiveBest}` : ""}`
+    : "LOCKED";
   levelFiveCard.classList.toggle("is-unlocked", gameState.levelFiveUnlocked);
   levelFiveCard.disabled = !gameState.levelFiveUnlocked;
   levelFiveCard.setAttribute("aria-disabled", String(!gameState.levelFiveUnlocked));
@@ -2162,6 +2231,7 @@ function completeLevelOne() {
   const performance = getLevelOnePerformance(gameState.incorrectAnswerCount);
   gameState.keys.clear();
   gameState.levelTwoUnlocked = true;
+  recordCompletedLevel("level-1", gameState.score - gameState.levelScoreStart);
   updateLevelTwoUnlockUI();
   levelOneCompletionProgress.textContent = `${total} / ${total} terminals fixed`;
   levelOneEarnedScore.textContent = String(
@@ -2309,7 +2379,7 @@ function completeLevelTwo() {
 
   gameState.levelCompleted = true;
   gameState.levelThreeUnlocked = true;
-  gameState.levelFourUnlocked = false;
+  recordCompletedLevel("level-2", gameState.score - gameState.levelScoreStart);
   updateLevelTwoUnlockUI();
   soundManager.play("levelComplete");
   levelTwoCompletionProgress.textContent =
@@ -2344,6 +2414,7 @@ function completeLevelThree() {
   gameState.levelCompleted = true;
   gameState.levelThreeUnlocked = true;
   gameState.levelFourUnlocked = true;
+  recordCompletedLevel("level-3", gameState.score - gameState.levelScoreStart);
   updateLevelTwoUnlockUI();
   soundManager.play("levelComplete");
   levelThreeCompletionProgress.textContent =
@@ -2379,6 +2450,7 @@ function completeLevelFour() {
 
   gameState.levelCompleted = true;
   gameState.levelFiveUnlocked = true;
+  recordCompletedLevel("level-4", gameState.score - gameState.levelScoreStart);
   updateLevelTwoUnlockUI();
   soundManager.play("levelComplete");
   levelFourCompletionProgress.textContent =
@@ -2413,6 +2485,7 @@ function completeLevelFive() {
   }
 
   gameState.levelCompleted = true;
+  recordCompletedLevel("level-5", gameState.score - gameState.levelScoreStart);
   soundManager.play("levelComplete");
   const levelScore = gameState.score - gameState.levelScoreStart;
   levelFiveCompletionProgress.textContent =
