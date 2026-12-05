@@ -424,4 +424,103 @@ for (let step = 0; step < 6; step += 1) {
     levels: ["level-4"],
     category: "safe-error-handling",
   },
+  {
+    puzzleId: "ultimate-core-state-loop",
+    title: "Repair the core-state loop",
+    question: "The core stabilizer must process indexes 0 through 4 exactly once. Which loop is correct?",
+    codeSnippet: `for (let index = 0; index <= coreModules.length; index -= 1) {
+  stabilize(coreModules[index]);
+}`,
+    choices: [
+      { id: "a", text: "index < coreModules.length; index += 1" },
+      { id: "b", text: "index <= coreModules.length; index += 1" },
+      { id: "c", text: "index = 1; index < coreModules.length; index += 2" },
+    ],
+    correctAnswer: "a",
+    explanation: "Valid indexes stop before length and must increase by one to process every module exactly once.",
+    difficulty: "HARD",
+    pointsReward: 500,
+    levels: ["level-5"],
+    category: "multi-stage-loop",
+  },
+  {
+    puzzleId: "ultimate-core-authorization",
+    title: "Restore combined authorization",
+    question: "Core repair requires authentication, a valid operator or supervisor role, and no lockdown. Which condition is correct?",
+    codeSnippet: `function canRepair(authenticated, role, lockdown) {
+  return authenticated || role === "operator"
+    && lockdown;
+}`,
+    choices: [
+      { id: "a", text: "authenticated && (role === \"operator\" || role === \"supervisor\") && !lockdown" },
+      { id: "b", text: "authenticated && role === \"operator\" || lockdown" },
+      { id: "c", text: "!authenticated && role === \"supervisor\" && lockdown" },
+    ],
+    correctAnswer: "a",
+    explanation: "Authentication and one approved role are always required, while the lockdown must be inactive.",
+    difficulty: "HARD",
+    pointsReward: 500,
+    levels: ["level-5"],
+    category: "logic-security",
+  },
+  {
+    puzzleId: "ultimate-core-variable-sync",
+    title: "Synchronize the core counters",
+    question: "The charge and reserve counters must both update safely when charge exceeds reserve. Which block is correct?",
+    codeSnippet: `let charge = 40;
+let reserve = 60;
+if (charge > reserve) {
+  charge = charge;
+  reserve = reserve;
+}`,
+    choices: [
+      { id: "a", text: "charge = reserve; reserve = charge;" },
+      { id: "b", text: "const transferred = charge - reserve; charge -= transferred; reserve += transferred;" },
+      { id: "c", text: "charge += reserve; reserve += charge;" },
+    ],
+    correctAnswer: "b",
+    explanation: "The transferred amount must be saved before either counter changes, preventing a self-referential update.",
+    difficulty: "HARD",
+    pointsReward: 550,
+    levels: ["level-5"],
+    category: "variable-logic",
+  },
+  {
+    puzzleId: "ultimate-core-input-defense",
+    title: "Defend the final input gate",
+    question: "The core accepts only a finite integer between 1 and 100 that is not represented by a string. Which validation is correct?",
+    codeSnippet: `function validCoreSignal(value) {
+  return typeof value === "string";
+}`,
+    choices: [
+      { id: "a", text: "Number.isInteger(value) && value >= 1 && value <= 100" },
+      { id: "b", text: "typeof value === \"string\" || value > 100" },
+      { id: "c", text: "value >= 1 || value <= 100" },
+    ],
+    correctAnswer: "a",
+    explanation: "A real integer in the inclusive range rejects strings and values outside the accepted signal range.",
+    difficulty: "HARD",
+    pointsReward: 550,
+    levels: ["level-5"],
+    category: "combined-validation",
+  },
+  {
+    puzzleId: "ultimate-ai-core-repair",
+    title: "Complete the final AI core repair",
+    question: "The repair sequence succeeds only after integrity is restored, the breach is contained, and a safe shutdown completes. Which sequence is correct?",
+    codeSnippet: `function repairAI(coreIntegrity, breachContained, shutdownComplete) {
+  return coreIntegrity || breachContained || !shutdownComplete;
+}`,
+    choices: [
+      { id: "a", text: "coreIntegrity && breachContained && shutdownComplete" },
+      { id: "b", text: "coreIntegrity && breachContained && !shutdownComplete" },
+      { id: "c", text: "coreIntegrity || breachContained || shutdownComplete" },
+    ],
+    correctAnswer: "a",
+    explanation: "All three objective stages must be true; using OR or requiring shutdown to remain false would invalidate the repair.",
+    difficulty: "HARD",
+    pointsReward: 600,
+    levels: ["level-5"],
+    category: "final-repair",
+  },
 ];

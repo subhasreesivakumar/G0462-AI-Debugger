@@ -16,6 +16,7 @@
     <script src="js/level-two.js" defer></script>
     <script src="js/level-three.js" defer></script>
     <script src="js/level-four.js" defer></script>
+    <script src="js/level-five.js" defer></script>
     <script src="js/sound-manager.js" defer></script>
     <script src="js/main.js" defer></script>
   </head>
@@ -110,7 +111,7 @@
               <span class="level-description" id="level-four-description">Complete Level 3 to unlock the security chamber.</span>
               <span class="level-action" id="level-four-action">LOCKED — COMPLETE LEVEL 3 <span aria-hidden="true">→</span></span>
             </button>
-            <button class="level-card level-card-advanced" id="level-five-card" type="button" data-level="Level 5 — LOCKED" disabled aria-disabled="true">
+            <button class="level-card level-card-advanced" id="level-five-card" type="button" data-level="Level 5 — ULTIMATE AI CORE" disabled aria-disabled="true">
               <span class="level-number">05 <span class="level-status" id="level-five-status">LOCKED</span></span>
               <span class="level-name">LEVEL 5</span>
               <span class="level-description" id="level-five-description">Complete Level 4 to unlock the final laboratory.</span>
@@ -218,7 +219,7 @@
                 <span class="energy-fill" id="level-two-energy-fill"></span>
               </div>
               <p class="energy-warning" id="level-two-energy-warning" hidden></p>
-              <p class="attempts-counter">DEBUGGING ATTEMPTS <strong id="level-two-attempts-value">5</strong><span> / 5</span></p>
+              <p class="attempts-counter">DEBUGGING ATTEMPTS <strong id="level-two-attempts-value">5</strong><span id="level-attempts-max"> / 5</span></p>
               <p class="attempts-warning" id="level-two-attempts-warning" hidden>WARNING: 1 ATTEMPT REMAINING</p>
             </section>
             <section class="level-two-systems-panel" id="level-two-systems-panel" aria-label="Laboratory system status" hidden>
@@ -314,6 +315,17 @@
               <p class="level-message-objective">Solve 5 security puzzles covering passwords, input, access control, suspicious code, and safe errors.</p>
               <p class="level-message-controls">Move to the Security Core with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys. Avoid cyber hazards; wrong answers cost 10% energy and 1 attempt.</p>
               <button class="level-action-button" id="begin-level-four" type="button">ENTER SECURITY CORE</button>
+            </section>
+          </div>
+
+          <div class="level-intro-overlay level-two-intro-overlay" id="level-five-intro" hidden>
+            <section class="level-message-card level-two-intro-card" role="dialog" aria-modal="true" aria-labelledby="level-five-intro-title">
+              <p class="level-message-kicker">LEVEL 05 / ULTIMATE CORE BOSS</p>
+              <h2 id="level-five-intro-title">ULTIMATE AI CORE</h2>
+              <p id="level-five-introduction"></p>
+              <p class="level-message-objective">Repair all 5 AI core subsystems and complete the final integrity, breach, and shutdown sequence.</p>
+              <p class="level-message-controls">Navigate to the Ultimate AI Core. Cyber hazards are active. Wrong answers cost 12% energy and 1 of 4 attempts.</p>
+              <button class="level-action-button" id="begin-level-five" type="button">ENTER THE AI CORE</button>
             </section>
           </div>
 
@@ -455,9 +467,33 @@
               </div>
               <div class="level-two-game-over-actions">
                 <button class="level-action-button" id="replay-level-four" type="button">REPLAY LEVEL 4</button>
-                <button class="level-action-button level-action-secondary" type="button" data-screen-target="main-menu">MAIN MENU</button>
+                <button class="level-action-button level-action-secondary" id="continue-level-four" type="button">CONTINUE TO LEVEL 5</button>
               </div>
               <p class="level-continue-notice">Level 5 is now unlocked. It has not been started.</p>
+            </section>
+          </div>
+
+          <div class="level-completion-overlay" id="level-five-completion" hidden>
+            <section class="level-message-card level-completion-card final-victory-card" role="dialog" aria-modal="true" aria-labelledby="level-five-completion-title">
+              <p class="level-message-kicker">LEVEL 05 COMPLETED / ALL 5 LEVELS RESTORED</p>
+              <span class="level-victory-mark" aria-hidden="true">✓</span>
+              <h2 id="level-five-completion-title">ULTIMATE AI CORE RESTORED</h2>
+              <p class="level-completion-progress" id="level-five-completion-progress">5 / 5 final repair stages complete</p>
+              <p class="level-final-score">TOTAL SCORE <strong id="level-five-total-score">0</strong></p>
+              <div class="level-results-grid" aria-label="Final five-level game results">
+                <div class="level-result-stat"><span>COMPLETION TIME</span><strong id="level-five-completion-time">00:00</strong></div>
+                <div class="level-result-stat"><span>LEVELS COMPLETED</span><strong id="level-five-completed-levels">5 / 5</strong></div>
+                <div class="level-result-stat"><span>CORE PUZZLES</span><strong id="level-five-completion-puzzles">5 / 5</strong></div>
+                <div class="level-result-stat"><span>ATTEMPTS LEFT</span><strong id="level-five-completion-attempts">0 / 4</strong></div>
+              </div>
+              <div class="level-score-breakdown">
+                <p>LEVEL 5 SCORE <strong id="level-five-level-score">0</strong></p>
+                <p>ENERGY REMAINING <strong id="level-five-completion-energy">0%</strong></p>
+              </div>
+              <div class="level-two-game-over-actions">
+                <button class="level-action-button" id="replay-level-five" type="button">REPLAY LEVEL 5</button>
+                <button class="level-action-button level-action-secondary" type="button" data-screen-target="main-menu">MAIN MENU</button>
+              </div>
             </section>
           </div>
 
