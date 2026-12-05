@@ -176,7 +176,14 @@ function showScreen(screenName) {
   if (isLevelFiveEntry) {
     prepareLevelFive();
   }
-  setGameActive(screenName === "game" && !isLevelOneEntry && !isLevelTwoEntry);
+  setGameActive(
+    screenName === "game" &&
+    !isLevelOneEntry &&
+    !isLevelTwoEntry &&
+    !isLevelThreeEntry &&
+    !isLevelFourEntry &&
+    !isLevelFiveEntry
+  );
   levelOneIntroOverlay.hidden = !isLevelOneEntry;
   levelTwoIntroOverlay.hidden = !isLevelTwoEntry;
   levelThreeIntroOverlay.hidden = !isLevelThreeEntry;

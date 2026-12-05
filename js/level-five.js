@@ -6,7 +6,7 @@ window.LEVEL_FIVE_DATA = {
   objective: "Repair all 5 AI core subsystems and complete the final repair challenge.",
   introduction:
     "The corrupted AI core is destabilizing. Trace the combined logic, loop, state, validation, and security failures before the core collapses.",
-  startPosition: { x: 700, y: 500 },
+  startPosition: { x: 70, y: 500 },
   terminal: {
     id: "ultimate-ai-core",
     label: "ULTIMATE AI CORE",
