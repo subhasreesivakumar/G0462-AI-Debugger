@@ -15,6 +15,7 @@
     <script src="js/level-one.js" defer></script>
     <script src="js/level-two.js" defer></script>
     <script src="js/level-three.js" defer></script>
+    <script src="js/level-four.js" defer></script>
     <script src="js/sound-manager.js" defer></script>
     <script src="js/main.js" defer></script>
   </head>
@@ -81,7 +82,7 @@
         </section>
 
         <section class="screen sub-screen" data-screen="level-select" aria-labelledby="levels-title" hidden>
-          <p class="eyebrow">MISSION ARCHIVE / 03 FILES</p>
+          <p class="eyebrow">MISSION ARCHIVE / 05 FILES</p>
           <h2 id="levels-title">SELECT A LABORATORY</h2>
           <p class="screen-description">Complete the beginner lab to unlock the advanced laboratory.</p>
           <div class="level-grid">
@@ -103,11 +104,17 @@
               <span class="level-description" id="level-three-description">Complete Level 2 to unlock this laboratory.</span>
               <span class="level-action" id="level-three-action">LOCKED — COMPLETE LEVEL 2 <span aria-hidden="true">→</span></span>
             </button>
-            <button class="level-card level-card-advanced" id="level-four-card" type="button" data-level="Level 4 — LOCKED" disabled aria-disabled="true">
+            <button class="level-card level-card-advanced" id="level-four-card" type="button" data-level="Level 4 — CYBER SECURITY CHALLENGE" disabled aria-disabled="true">
               <span class="level-number">04 <span class="level-status" id="level-four-status">LOCKED</span></span>
-              <span class="level-name">LEVEL 4</span>
-              <span class="level-description">Complete Level 3 to unlock the final laboratory.</span>
-              <span class="level-action">LOCKED — COMPLETE LEVEL 3 <span aria-hidden="true">→</span></span>
+              <span class="level-name">CYBER SECURITY CHALLENGE</span>
+              <span class="level-description" id="level-four-description">Complete Level 3 to unlock the security chamber.</span>
+              <span class="level-action" id="level-four-action">LOCKED — COMPLETE LEVEL 3 <span aria-hidden="true">→</span></span>
+            </button>
+            <button class="level-card level-card-advanced" id="level-five-card" type="button" data-level="Level 5 — LOCKED" disabled aria-disabled="true">
+              <span class="level-number">05 <span class="level-status" id="level-five-status">LOCKED</span></span>
+              <span class="level-name">LEVEL 5</span>
+              <span class="level-description" id="level-five-description">Complete Level 4 to unlock the final laboratory.</span>
+              <span class="level-action" id="level-five-action">LOCKED — COMPLETE LEVEL 4 <span aria-hidden="true">→</span></span>
             </button>
           </div>
           <button class="back-button" type="button" data-screen-target="main-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
@@ -299,6 +306,17 @@
             </section>
           </div>
 
+          <div class="level-intro-overlay level-two-intro-overlay" id="level-four-intro" hidden>
+            <section class="level-message-card level-two-intro-card" role="dialog" aria-modal="true" aria-labelledby="level-four-intro-title">
+              <p class="level-message-kicker">LEVEL 04 / HARD DIFFICULTY</p>
+              <h2 id="level-four-intro-title">CYBER SECURITY CHALLENGE</h2>
+              <p id="level-four-introduction"></p>
+              <p class="level-message-objective">Solve 5 security puzzles covering passwords, input, access control, suspicious code, and safe errors.</p>
+              <p class="level-message-controls">Move to the Security Core with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys. Avoid cyber hazards; wrong answers cost 10% energy and 1 attempt.</p>
+              <button class="level-action-button" id="begin-level-four" type="button">ENTER SECURITY CORE</button>
+            </section>
+          </div>
+
           <div class="level-completion-overlay" id="level-one-completion" hidden>
             <section class="level-message-card level-completion-card" role="dialog" aria-modal="true" aria-labelledby="level-one-completion-title">
               <p class="level-message-kicker">BEGINNER CYBER LAB / NETWORK RESTORED</p>
@@ -416,9 +434,30 @@
               </div>
               <div class="level-two-game-over-actions">
                 <button class="level-action-button" id="replay-level-three" type="button">REPLAY LEVEL 3</button>
+                <button class="level-action-button level-action-secondary" id="continue-level-three" type="button">CONTINUE TO LEVEL 4</button>
+              </div>
+              <p class="level-continue-notice">Level 4 is now unlocked. Level 5 is not started.</p>
+            </section>
+          </div>
+
+          <div class="level-completion-overlay" id="level-four-completion" hidden>
+            <section class="level-message-card level-completion-card final-victory-card" role="dialog" aria-modal="true" aria-labelledby="level-four-completion-title">
+              <p class="level-message-kicker">LEVEL 04 COMPLETED / SECURITY RESTORED</p>
+              <span class="level-victory-mark" aria-hidden="true">✓</span>
+              <h2 id="level-four-completion-title">CYBER SECURITY CHALLENGE COMPLETE</h2>
+              <p class="level-completion-progress" id="level-four-completion-progress">5 / 5 security puzzles solved</p>
+              <p class="level-final-score">FINAL SCORE <strong id="level-four-completion-score">0</strong></p>
+              <div class="level-results-grid" aria-label="Level 4 run results">
+                <div class="level-result-stat"><span>COMPLETION TIME</span><strong id="level-four-completion-time">00:00</strong></div>
+                <div class="level-result-stat"><span>PUZZLES SOLVED</span><strong id="level-four-completion-puzzles">5 / 5</strong></div>
+                <div class="level-result-stat"><span>ATTEMPTS LEFT</span><strong id="level-four-completion-attempts">0 / 5</strong></div>
+                <div class="level-result-stat"><span>ENERGY REMAINING</span><strong id="level-four-completion-energy">0%</strong></div>
+              </div>
+              <div class="level-two-game-over-actions">
+                <button class="level-action-button" id="replay-level-four" type="button">REPLAY LEVEL 4</button>
                 <button class="level-action-button level-action-secondary" type="button" data-screen-target="main-menu">MAIN MENU</button>
               </div>
-              <p class="level-continue-notice">Level 4 is now unlocked.</p>
+              <p class="level-continue-notice">Level 5 is now unlocked. It has not been started.</p>
             </section>
           </div>
 

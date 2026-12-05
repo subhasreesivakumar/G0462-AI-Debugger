@@ -3,6 +3,7 @@ const screens = document.querySelectorAll("[data-screen]");
 const defaultGameLevel = "Level 1 — Beginner Debugging Laboratory";
 const levelTwoGameLevel = "Level 2 — Advanced Cyber Laboratory";
 const levelThreeGameLevel = "Level 3 — LOGIC MASTER";
+const levelFourGameLevel = "Level 4 — CYBER SECURITY CHALLENGE";
 const levelTimerDurationMilliseconds = 10 * 60 * 1000;
 const puzzleManager = new window.PuzzleManager(window.DEBUG_QUESTIONS);
 const gameState = {
@@ -27,6 +28,7 @@ const gameState = {
   levelTwoUnlocked: false,
   levelThreeUnlocked: false,
   levelFourUnlocked: false,
+  levelFiveUnlocked: false,
   levelTwoSystems: {
     power: false,
     security: false,
@@ -103,7 +105,8 @@ function showScreen(screenName) {
   const isLevelOneEntry = screenName === "game" && isLevelOneSelected();
   const isLevelTwoEntry = screenName === "game" && isLevelTwoSelected();
   const isLevelThreeEntry = screenName === "game" && isLevelThreeSelected();
-  setLevelOneInterface(isLevelOneEntry, isLevelTwoEntry, isLevelThreeEntry);
+  const isLevelFourEntry = screenName === "game" && isLevelFourSelected();
+  setLevelOneInterface(isLevelOneEntry, isLevelTwoEntry, isLevelThreeEntry, isLevelFourEntry);
   if (isLevelOneEntry) {
     prepareLevelOne();
   }
@@ -113,14 +116,19 @@ function showScreen(screenName) {
   if (isLevelThreeEntry) {
     prepareLevelThree();
   }
+  if (isLevelFourEntry) {
+    prepareLevelFour();
+  }
   setGameActive(screenName === "game" && !isLevelOneEntry && !isLevelTwoEntry);
   levelOneIntroOverlay.hidden = !isLevelOneEntry;
   levelTwoIntroOverlay.hidden = !isLevelTwoEntry;
   levelThreeIntroOverlay.hidden = !isLevelThreeEntry;
+  levelFourIntroOverlay.hidden = !isLevelFourEntry;
   levelOneCompletionOverlay.hidden = true;
   levelTwoGameOverOverlay.hidden = true;
   levelTwoCompletionOverlay.hidden = true;
   levelThreeCompletionOverlay.hidden = true;
+  levelFourCompletionOverlay.hidden = true;
   pauseOverlay.hidden = true;
   timerExpiredOverlay.hidden = true;
   setDebugBotPreview(screenName === "coming-soon");
@@ -138,6 +146,10 @@ function showScreen(screenName) {
   if (isLevelThreeEntry) {
     levelThreeIntroduction.textContent = window.LEVEL_THREE_DATA.introduction;
     beginLevelThreeButton.focus({ preventScroll: true });
+  }
+  if (isLevelFourEntry) {
+    levelFourIntroduction.textContent = window.LEVEL_FOUR_DATA.introduction;
+    beginLevelFourButton.focus({ preventScroll: true });
   }
 }
 
@@ -165,6 +177,11 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  if (target.closest("#begin-level-four")) {
+    startLevelFour();
+    return;
+  }
+
   if (target.closest("#pause-game")) {
     pauseGame();
     return;
@@ -178,6 +195,8 @@ document.addEventListener("click", (event) => {
   if (target.closest("#retry-timed-level")) {
     if (isLevelOneSelected()) {
       restartLevelOne();
+    } else if (isLevelFourSelected()) {
+      restartLevelFour();
     } else if (isLevelThreeSelected()) {
       restartLevelThree();
     } else {
@@ -187,12 +206,23 @@ document.addEventListener("click", (event) => {
   }
 
   if (target.closest("#retry-level-two")) {
-    restartLevelTwo();
+    if (isLevelFourSelected()) {
+      restartLevelFour();
+    } else if (isLevelThreeSelected()) {
+      restartLevelThree();
+    } else {
+      restartLevelTwo();
+    }
     return;
   }
 
   if (target.closest("#replay-level-three")) {
     restartLevelThree();
+    return;
+  }
+
+  if (target.closest("#replay-level-four")) {
+    restartLevelFour();
     return;
   }
 
@@ -212,6 +242,15 @@ document.addEventListener("click", (event) => {
 
     if (target.closest("#continue-level-two")) {
       if (!gameState.levelCompleted || !gameState.levelThreeUnlocked || !isLevelTwoSelected()) {
+        return;
+      }
+
+      if (target.closest("#continue-level-three")) {
+        if (!gameState.levelCompleted || !gameState.levelFourUnlocked || !isLevelThreeSelected()) {
+          return;
+        }
+        gameState.level = levelFourGameLevel;
+        showScreen("game");
         return;
       }
       gameState.level = levelThreeGameLevel;
@@ -279,7 +318,8 @@ document.addEventListener("click", (event) => {
     if (
       levelButton.disabled ||
       (levelButton.dataset.level.startsWith("Level 2") && !gameState.levelTwoUnlocked) ||
-      (levelButton.dataset.level.startsWith("Level 3") && !gameState.levelThreeUnlocked)
+      (levelButton.dataset.level.startsWith("Level 3") && !gameState.levelThreeUnlocked) ||
+      (levelButton.dataset.level.startsWith("Level 4") && !gameState.levelFourUnlocked)
     ) {
       return;
     }
@@ -317,6 +357,9 @@ document.addEventListener("change", (event) => {
   updateLevelProgressDisplay();
   if (isLevelTwoActive()) {
     completeLevelTwo();
+  }
+  if (isLevelFourActive()) {
+    completeLevelFour();
   }
   if (isLevelThreeActive()) {
     completeLevelThree();
@@ -1370,6 +1413,12 @@ const levelThreeDescription = document.querySelector("#level-three-description")
 const levelThreeAction = document.querySelector("#level-three-action");
 const levelFourCard = document.querySelector("#level-four-card");
 const levelFourStatus = document.querySelector("#level-four-status");
+const levelFourDescription = document.querySelector("#level-four-description");
+const levelFourAction = document.querySelector("#level-four-action");
+const levelFiveCard = document.querySelector("#level-five-card");
+const levelFiveStatus = document.querySelector("#level-five-status");
+const levelFiveDescription = document.querySelector("#level-five-description");
+const levelFiveAction = document.querySelector("#level-five-action");
 const levelTwoSystemsPanel = document.querySelector("#level-two-systems-panel");
 const levelTwoResourcesPanel = document.querySelector("#level-two-resources-panel");
 const levelTwoEnergyTrack = document.querySelector("#level-two-energy-track");
@@ -1414,6 +1463,16 @@ const levelThreeCompletionTime = document.querySelector("#level-three-completion
 const levelThreeCompletionPuzzles = document.querySelector("#level-three-completion-puzzles");
 const levelThreeCompletionAttempts = document.querySelector("#level-three-completion-attempts");
 const levelThreeCompletionEnergy = document.querySelector("#level-three-completion-energy");
+const levelFourIntroOverlay = document.querySelector("#level-four-intro");
+const levelFourIntroduction = document.querySelector("#level-four-introduction");
+const beginLevelFourButton = document.querySelector("#begin-level-four");
+const levelFourCompletionOverlay = document.querySelector("#level-four-completion");
+const levelFourCompletionProgress = document.querySelector("#level-four-completion-progress");
+const levelFourCompletionScore = document.querySelector("#level-four-completion-score");
+const levelFourCompletionTime = document.querySelector("#level-four-completion-time");
+const levelFourCompletionPuzzles = document.querySelector("#level-four-completion-puzzles");
+const levelFourCompletionAttempts = document.querySelector("#level-four-completion-attempts");
+const levelFourCompletionEnergy = document.querySelector("#level-four-completion-energy");
 const timerExpiredLevel = document.querySelector("#timer-expired-level");
 const timerExpiredReason = document.querySelector("#timer-expired-reason");
 const levelTwoSystemStatus = {
@@ -1460,6 +1519,14 @@ function isLevelThreeSelected() {
 
 function isLevelThreeActive() {
   return gameState.active && isLevelThreeSelected();
+}
+
+function isLevelFourSelected() {
+  return gameState.level.startsWith("Level 4");
+}
+
+function isLevelFourActive() {
+  return gameState.active && isLevelFourSelected();
 }
 
 function pauseGame() {
@@ -1531,8 +1598,25 @@ function updateLevelTwoUnlockUI() {
 
   levelFourStatus.textContent = gameState.levelFourUnlocked ? "UNLOCKED" : "LOCKED";
   levelFourCard.classList.toggle("is-unlocked", gameState.levelFourUnlocked);
-  levelFourCard.disabled = true;
-  levelFourCard.setAttribute("aria-disabled", "true");
+  levelFourCard.disabled = !gameState.levelFourUnlocked;
+  levelFourCard.setAttribute("aria-disabled", String(!gameState.levelFourUnlocked));
+  levelFourDescription.textContent = gameState.levelFourUnlocked
+    ? "Repair password, input, access-control, suspicious-code, and error-handling flaws."
+    : "Complete Level 3 to unlock the security chamber.";
+  levelFourAction.firstChild.textContent = gameState.levelFourUnlocked
+    ? "ENTER SECURITY CHALLENGE "
+    : "LOCKED — COMPLETE LEVEL 3 ";
+
+  levelFiveStatus.textContent = gameState.levelFiveUnlocked ? "UNLOCKED" : "LOCKED";
+  levelFiveCard.classList.toggle("is-unlocked", gameState.levelFiveUnlocked);
+  levelFiveCard.disabled = true;
+  levelFiveCard.setAttribute("aria-disabled", "true");
+  levelFiveDescription.textContent = gameState.levelFiveUnlocked
+    ? "Level 5 is unlocked for the next challenge."
+    : "Complete Level 4 to unlock the final laboratory.";
+  levelFiveAction.firstChild.textContent = gameState.levelFiveUnlocked
+    ? "UNLOCKED — AVAILABLE NEXT COMMIT "
+    : "LOCKED — COMPLETE LEVEL 4 ";
 }
 
 function updateLevelTwoSystemsPanel() {
@@ -1607,8 +1691,8 @@ function changeLevelTwoEnergy(amount) {
   return nextEnergy - previousEnergy;
 }
 
-function setLevelOneInterface(isVisible, isLevelTwoVisible = false, isLevelThreeVisible = false) {
-  const isPlayingLevel = isVisible || isLevelTwoVisible || isLevelThreeVisible;
+function setLevelOneInterface(isVisible, isLevelTwoVisible = false, isLevelThreeVisible = false, isLevelFourVisible = false) {
+  const isPlayingLevel = isVisible || isLevelTwoVisible || isLevelThreeVisible || isLevelFourVisible;
   gameOverlay.classList.toggle("is-level-two", isLevelTwoVisible);
   gameOverlay.classList.toggle("is-level-one", isVisible);
   gameOverlay.classList.toggle("is-level-three", isLevelThreeVisible);
@@ -1616,10 +1700,10 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false, isLevelThree
     levelOneHud.hidden = !isPlayingLevel;
   }
   if (difficultyControl) {
-    difficultyControl.hidden = isVisible || isLevelThreeVisible;
+    difficultyControl.hidden = isVisible || isLevelThreeVisible || isLevelFourVisible;
   }
   if (difficultySelect) {
-    difficultySelect.disabled = isVisible || isLevelThreeVisible;
+    difficultySelect.disabled = isVisible || isLevelThreeVisible || isLevelFourVisible;
   }
   if (gameCountdownTimer) {
     gameCountdownTimer.hidden = !isPlayingLevel;
@@ -1628,7 +1712,7 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false, isLevelThree
     levelTwoSystemsPanel.hidden = !isLevelTwoVisible;
   }
   if (levelTwoResourcesPanel) {
-    levelTwoResourcesPanel.hidden = !isLevelTwoVisible && !isLevelThreeVisible;
+    levelTwoResourcesPanel.hidden = !isLevelTwoVisible && !isLevelThreeVisible && !isLevelFourVisible;
   }
   if (gameControlCopy) {
     gameControlCopy.textContent = isVisible
@@ -1637,6 +1721,8 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false, isLevelThree
         ? "Move with arrows / W, A, S, D. Avoid the Cyber Virus and marked hazards; contact costs 15% energy. Wrong answers cost 10% energy and 1 attempt."
         : isLevelThreeVisible
           ? "Move with arrows / W, A, S, D to reach the Logic Core. Incorrect answers cost 10% energy and 1 attempt."
+        : isLevelFourVisible
+          ? "Move with arrows / W, A, S, D to reach the Security Core. Cyber hazards and wrong answers drain energy."
         : "Arrow keys / W, A, S, D to move. Reach the terminal, press E, and solve its debugging puzzle.";
   }
   if (gameplayCanvas) {
@@ -1648,6 +1734,8 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false, isLevelThree
           ? "Advanced Cyber Laboratory. Avoid the Cyber Virus and marked energy hazards; contact drains energy. Press E near switches and the debug terminal."
           : isLevelThreeVisible
             ? "LOGIC MASTER laboratory. Reach the Logic Core terminal and solve five advanced debugging puzzles."
+            : isLevelFourVisible
+              ? "CYBER SECURITY CHALLENGE. Reach the Security Core and repair five security flaws."
           : "Laboratory preview. Move DebugBot using arrow keys or W, A, S, D. Approach the debug terminal and press E.",
     );
     gameplayCanvas.textContent = isVisible
@@ -1656,6 +1744,8 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false, isLevelThree
         ? "Explore all three lab sections. Avoid the Cyber Virus and red hazard zones; contact costs 15% energy. The Energy Switch restores energy once per run."
         : isLevelThreeVisible
           ? "Reach the Logic Core terminal and repair conditions, loops, variables, and logical operators."
+        : isLevelFourVisible
+          ? "Reach the Security Core and repair password, input, access, suspicious-code, and error-handling flaws."
         : "Move DebugBot using the arrow keys or W, A, S, D. Approach the debug terminal and press E.";
   }
 
@@ -1670,6 +1760,9 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false, isLevelThree
   } else if (isLevelThreeVisible) {
     levelObjectiveText.textContent = window.LEVEL_THREE_DATA.objective;
     difficultySelect.value = window.LEVEL_THREE_DATA.difficulty;
+  } else if (isLevelFourVisible) {
+    levelObjectiveText.textContent = window.LEVEL_FOUR_DATA.objective;
+    difficultySelect.value = window.LEVEL_FOUR_DATA.difficulty;
   }
   currentLevelIndicator.textContent = isVisible
     ? "LEVEL 01"
@@ -1677,6 +1770,8 @@ function setLevelOneInterface(isVisible, isLevelTwoVisible = false, isLevelThree
       ? "LEVEL 02"
       : isLevelThreeVisible
         ? "LEVEL 03"
+      : isLevelFourVisible
+        ? "LEVEL 04"
       : "SIMULATION";
   levelProgressKicker.textContent = isPlayingLevel
     ? "LEVEL OBJECTIVE / PROGRESS"
@@ -1725,6 +1820,23 @@ function prepareLevelThree() {
   gameState.gameOver = false;
   resetLevelCountdown();
   resetLevelTwoResources();
+  updateLevelTwoResourceDisplay();
+  updateLevelProgressDisplay();
+  updateTerminalPrompt();
+}
+
+function prepareLevelFour() {
+  levelFourCompletionOverlay.hidden = true;
+  levelTwoGameOverOverlay.hidden = true;
+  puzzleManager.resetProgress();
+  gameState.levelScoreStart = gameState.score;
+  gameState.levelCompleted = false;
+  gameState.terminalCompleted = false;
+  gameState.currentTerminalId = null;
+  gameState.gameOver = false;
+  resetLevelCountdown();
+  resetLevelTwoResources();
+  resetLevelTwoHazards();
   updateLevelTwoResourceDisplay();
   updateLevelProgressDisplay();
   updateTerminalPrompt();
@@ -1788,6 +1900,28 @@ function restartLevelThree() {
 
   levelThreeCompletionOverlay.hidden = true;
   prepareLevelThree();
+  setGameActive(true);
+  gameplayCanvas?.focus({ preventScroll: true });
+}
+
+function startLevelFour() {
+  if (!isLevelFourSelected() || !gameState.levelFourUnlocked) {
+    return;
+  }
+
+  levelFourIntroOverlay.hidden = true;
+  resetLevelCountdown();
+  setGameActive(true);
+  gameplayCanvas?.focus({ preventScroll: true });
+}
+
+function restartLevelFour() {
+  if (!isLevelFourSelected()) {
+    return;
+  }
+
+  levelFourCompletionOverlay.hidden = true;
+  prepareLevelFour();
   setGameActive(true);
   gameplayCanvas?.focus({ preventScroll: true });
 }
@@ -1968,6 +2102,21 @@ function getCurrentLevelProgress() {
     };
   }
 
+  if (isLevelFourSelected()) {
+    const puzzleProgress = puzzleManager.getProgress({
+      difficulty: window.LEVEL_FOUR_DATA.difficulty,
+      level: window.LEVEL_FOUR_DATA.id,
+    });
+    const remainingPuzzles = puzzleProgress.totalCount - puzzleProgress.completedCount;
+    return {
+      completed: puzzleProgress.completedCount,
+      total: puzzleProgress.totalCount,
+      remainingDescription: remainingPuzzles === 1
+        ? "1 security puzzle remaining"
+        : `${remainingPuzzles} security puzzles remaining`,
+    };
+  }
+
   const puzzleProgress = puzzleManager.getProgress({
     difficulty: difficultySelect.value,
     level: window.LEVEL_TWO_DATA.id,
@@ -2088,6 +2237,41 @@ function completeLevelThree() {
   return true;
 }
 
+function completeLevelFour() {
+  if (!isLevelFourActive() || gameState.levelCompleted || gameState.gameOver) {
+    return false;
+  }
+
+  const puzzleProgress = puzzleManager.getProgress({
+    difficulty: window.LEVEL_FOUR_DATA.difficulty,
+    level: window.LEVEL_FOUR_DATA.id,
+  });
+  if (!puzzleProgress.isComplete) {
+    return false;
+  }
+
+  gameState.levelCompleted = true;
+  gameState.levelFiveUnlocked = true;
+  updateLevelTwoUnlockUI();
+  soundManager.play("levelComplete");
+  levelFourCompletionProgress.textContent =
+    `${puzzleProgress.completedCount} / ${puzzleProgress.totalCount} security puzzles solved`;
+  levelFourCompletionScore.textContent = String(gameState.score);
+  levelFourCompletionTime.textContent = formatLevelOneTime(gameState.levelElapsedMilliseconds);
+  levelFourCompletionPuzzles.textContent =
+    `${puzzleProgress.completedCount} / ${puzzleProgress.totalCount}`;
+  levelFourCompletionAttempts.textContent =
+    `${gameState.levelTwoResources.attempts} / ${levelTwoStartingAttempts}`;
+  levelFourCompletionEnergy.textContent =
+    `${gameState.levelTwoResources.energy}%`;
+  updateScoreDisplays();
+  stopGameplayForResult("CYBER SECURITY COMPLETE");
+  levelFourCompletionOverlay.hidden = false;
+  levelFourCompletionOverlay.querySelector("#replay-level-four")
+    .focus({ preventScroll: true });
+  return true;
+}
+
 function showTimerExpired() {
   if (gameState.gameOver || gameState.levelCompleted) {
     return;
@@ -2100,6 +2284,8 @@ function showTimerExpired() {
     ? window.LEVEL_ONE_DATA.title
     : isLevelThreeSelected()
       ? window.LEVEL_THREE_DATA.title
+      : isLevelFourSelected()
+        ? window.LEVEL_FOUR_DATA.title
       : window.LEVEL_TWO_DATA.title;
   timerExpiredReason.textContent =
     "The ten-minute countdown reached zero before the level objective was completed.";
@@ -2390,13 +2576,13 @@ function showLevelTwoNotification(message, severity) {
 
 function showLevelTwoGameOver(reason) {
   if (gameState.gameOver || gameState.levelCompleted ||
-      (!isLevelTwoSelected() && !isLevelThreeSelected())) {
+      (!isLevelTwoSelected() && !isLevelThreeSelected() && !isLevelFourSelected())) {
     return;
   }
 
   const progress = puzzleManager.getProgress({
     difficulty: difficultySelect.value,
-    level: window.LEVEL_TWO_DATA.id,
+    level: getCurrentPuzzleLevel(),
   });
   gameState.gameOver = true;
   soundManager.play("gameOver");
@@ -2508,6 +2694,7 @@ function updateScoreDisplays() {
 function getCurrentPuzzleLevel() {
   if (gameState.level.startsWith("Level 2")) return "level-2";
   if (gameState.level.startsWith("Level 3")) return "level-3";
+  if (gameState.level.startsWith("Level 4")) return "level-4";
   return "level-1";
 }
 
@@ -2632,6 +2819,13 @@ function openDebugTerminal() {
       terminalLight,
       document.createTextNode(" SYSTEM DIAGNOSTICS / LOGIC CORE"),
     );
+  } else if (isLevelFourActive()) {
+    terminalTitle.textContent = "CYBER SECURITY TERMINAL";
+    const terminalLight = terminalKicker.querySelector(".terminal-light");
+    terminalKicker.replaceChildren(
+      terminalLight,
+      document.createTextNode(" SYSTEM DIAGNOSTICS / SECURITY CORE"),
+    );
   } else {
     terminalTitle.textContent = "DEBUG TERMINAL";
     const terminalLight = terminalKicker.querySelector(".terminal-light");
@@ -2684,7 +2878,7 @@ function submitDebugAnswer(answer) {
     soundManager.play("debugError");
     if (isLevelOneActive()) {
       gameState.incorrectAnswerCount += 1;
-    } else if (isLevelTwoActive() || isLevelThreeActive()) {
+    } else if (isLevelTwoActive() || isLevelThreeActive() || isLevelFourActive()) {
       terminalFeedback.textContent = "INCORRECT! That answer costs 1 attempt and 10% energy. Try again.";
       terminalFeedback.className = "terminal-feedback is-incorrect";
       handleIncorrectLevelTwoAnswer();
@@ -2697,7 +2891,7 @@ function submitDebugAnswer(answer) {
 
   soundManager.play("debugSuccess");
   gameState.score += result.pointsAwarded;
-  if (isLevelTwoActive() || isLevelThreeActive()) {
+  if (isLevelTwoActive() || isLevelThreeActive() || isLevelFourActive()) {
     if (changeLevelTwoEnergy(5) > 0) {
       soundManager.play("energyRestore");
     }
@@ -2713,6 +2907,9 @@ function submitDebugAnswer(answer) {
     return;
   }
   if (isLevelThreeActive() && completeLevelThree()) {
+    return;
+  }
+  if (isLevelFourActive() && completeLevelFour()) {
     return;
   }
 
@@ -3002,12 +3199,16 @@ function drawPlayer(timestamp = performance.now()) {
     drawDebugTerminal(gameplayContext, timestamp);
   } else if (isLevelThreeActive()) {
     drawDebugTerminal(gameplayContext, timestamp);
+  } else if (isLevelFourActive()) {
+    drawLevelTwoHazards(gameplayContext, timestamp);
+    drawDebugTerminal(gameplayContext, timestamp);
   } else {
     drawDebugTerminal(gameplayContext, timestamp);
   }
 
   const damageState = gameState.levelTwoHazards;
-  const isTakingDamage = isLevelTwoSelected() && timestamp < damageState.damageFlashUntil;
+  const isTakingDamage = (isLevelTwoSelected() || isLevelFourSelected()) &&
+    timestamp < damageState.damageFlashUntil;
   if (isTakingDamage) {
     const flashIsVisible = Math.floor((timestamp - damageState.damageFlashStartedAt) / 90) % 2 === 0;
     if (flashIsVisible) {
@@ -3066,7 +3267,7 @@ function getSceneTransform() {
 
 // Convert the visible canvas edges back into the laboratory's logical units.
 function getPlayerBounds() {
-  if (isLevelOneSelected() || isLevelTwoSelected() || isLevelThreeSelected()) {
+  if (isLevelOneSelected() || isLevelTwoSelected() || isLevelThreeSelected() || isLevelFourSelected()) {
     return {
       minX: 0,
       minY: 0,
@@ -3140,7 +3341,7 @@ function advanceLevelTwoPatrol(currentX, direction, deltaSeconds, patrol) {
 }
 
 function updateLevelTwoHazards(deltaSeconds) {
-  if (!isLevelTwoActive() || gameState.terminalOpen) {
+  if ((!isLevelTwoActive() && !isLevelFourActive()) || gameState.terminalOpen) {
     return;
   }
 
@@ -3166,7 +3367,7 @@ function updateLevelTwoHazards(deltaSeconds) {
 
 function checkLevelTwoHazardCollisions(timestamp) {
   if (
-    !isLevelTwoActive() ||
+    (!isLevelTwoActive() && !isLevelFourActive()) ||
     gameState.terminalOpen ||
     timestamp < gameState.levelTwoHazards.damageCooldownUntil
   ) {
@@ -3414,6 +3615,9 @@ function setGameActive(isActive) {
   } else if (isLevelThreeSelected()) {
     gameState.x = window.LEVEL_THREE_DATA.startPosition.x;
     gameState.y = window.LEVEL_THREE_DATA.startPosition.y;
+  } else if (isLevelFourSelected()) {
+    gameState.x = window.LEVEL_FOUR_DATA.startPosition.x;
+    gameState.y = window.LEVEL_FOUR_DATA.startPosition.y;
   } else {
     gameState.x = (bounds.minX + bounds.maxX) / 2;
     gameState.y = Math.max(bounds.minY, Math.min(bounds.maxY, sceneHeight - robotHeight - 140));
@@ -3470,6 +3674,8 @@ window.addEventListener("keydown", (event) => {
           ? levelTwoIntroOverlay
           : !levelThreeIntroOverlay.hidden
             ? levelThreeIntroOverlay
+          : !levelFourIntroOverlay.hidden
+            ? levelFourIntroOverlay
           : !levelOneCompletionOverlay.hidden
             ? levelOneCompletionOverlay
             : !levelTwoGameOverOverlay.hidden
@@ -3478,6 +3684,8 @@ window.addEventListener("keydown", (event) => {
                 ? levelTwoCompletionOverlay
                 : !levelThreeCompletionOverlay.hidden
                   ? levelThreeCompletionOverlay
+                : !levelFourCompletionOverlay.hidden
+                  ? levelFourCompletionOverlay
                 : !timerExpiredOverlay.hidden
                   ? timerExpiredOverlay
                   : null;

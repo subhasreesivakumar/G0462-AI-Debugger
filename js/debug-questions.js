@@ -326,4 +326,102 @@ for (let step = 0; step < 6; step += 1) {
     levels: ["level-3"],
     category: "variable-operator",
   },
+  {
+    puzzleId: "cyber-password-validation",
+    title: "Strengthen password validation",
+    question: "A password is valid only when it has at least 12 characters and contains a number. Which condition is safe?",
+    codeSnippet: `function validPassword(password) {
+  return password.length > 12 &&
+    password.includes("a");
+}`,
+    choices: [
+      { id: "a", text: "return password.length >= 12 && /[0-9]/.test(password);" },
+      { id: "b", text: "return password.length < 12 || /[0-9]/.test(password);" },
+      { id: "c", text: "return password.length === 12 || password.includes('a');" },
+    ],
+    correctAnswer: "a",
+    explanation: "At least 12 characters uses >= 12, and a numeric character should be verified with a digit test.",
+    difficulty: "HARD",
+    pointsReward: 400,
+    levels: ["level-4"],
+    category: "password-validation",
+  },
+  {
+    puzzleId: "cyber-input-validation",
+    title: "Reject invalid user input",
+    question: "The account ID must be an integer from 1000 through 9999. Which validation is correct?",
+    codeSnippet: `function validAccountId(value) {
+  return typeof value === "string";
+}`,
+    choices: [
+      { id: "a", text: "return Number.isInteger(value) && value >= 1000 && value <= 9999;" },
+      { id: "b", text: "return value > 0 || value < 10000;" },
+      { id: "c", text: "return typeof value === \"string\" && value.length > 0;" },
+    ],
+    correctAnswer: "a",
+    explanation: "The value must be an integer and stay inside the inclusive account-ID range.",
+    difficulty: "HARD",
+    pointsReward: 400,
+    levels: ["level-4"],
+    category: "input-validation",
+  },
+  {
+    puzzleId: "cyber-access-control",
+    title: "Fix the role access check",
+    question: "A protected report requires an authenticated admin or an authenticated auditor. Which condition is correct?",
+    codeSnippet: `function canViewReport(isAuthenticated, role) {
+  return isAuthenticated && role === "guest";
+}`,
+    choices: [
+      { id: "a", text: "isAuthenticated && (role === \"admin\" || role === \"auditor\")" },
+      { id: "b", text: "!isAuthenticated || role === \"admin\"" },
+      { id: "c", text: "isAuthenticated || role === \"auditor\"" },
+    ],
+    correctAnswer: "a",
+    explanation: "Authentication is mandatory, and both privileged roles are explicit alternatives.",
+    difficulty: "HARD",
+    pointsReward: 400,
+    levels: ["level-4"],
+    category: "access-control",
+  },
+  {
+    puzzleId: "cyber-suspicious-code",
+    title: "Detect suspicious script execution",
+    question: "Reject input containing script tags or a JavaScript URL before rendering it. Which check is safe?",
+    codeSnippet: `function suspicious(input) {
+  return input.includes("hello");
+}`,
+    choices: [
+      { id: "a", text: "return /<script/i.test(input) || /^javascript:/i.test(input.trim());" },
+      { id: "b", text: "return input.length === 0;" },
+      { id: "c", text: "return input.includes(\"https://\") || input.includes(\"http://\");" },
+    ],
+    correctAnswer: "a",
+    explanation: "Script tags and javascript: protocols are suspicious patterns, while normal HTTPS links are not inherently suspicious.",
+    difficulty: "HARD",
+    pointsReward: 450,
+    levels: ["level-4"],
+    category: "suspicious-code",
+  },
+  {
+    puzzleId: "cyber-safe-error-handling",
+    title: "Avoid leaking sensitive errors",
+    question: "How should a security routine handle an unexpected parsing exception safely?",
+    codeSnippet: `try {
+  parseSecurityRecord(raw);
+} catch (error) {
+  console.log(error);
+}`,
+    choices: [
+      { id: "a", text: "Send the full error object and stack trace to the browser." },
+      { id: "b", text: "Log generic server-side details and return a safe public error message." },
+      { id: "c", text: "Remove the try/catch and let the exception crash the page." },
+    ],
+    correctAnswer: "b",
+    explanation: "Safe handling records controlled diagnostic details internally and exposes only a generic message to users.",
+    difficulty: "HARD",
+    pointsReward: 450,
+    levels: ["level-4"],
+    category: "safe-error-handling",
+  },
 ];
